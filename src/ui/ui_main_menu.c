@@ -24,6 +24,7 @@
 #include "ui/page_headtracker.h"
 #include "ui/page_imagesettings.h"
 #include "ui/page_input.h"
+#include "ui/ui_fw_notice.h"
 #include "ui/page_osd.h"
 #include "ui/page_playback.h"
 #include "ui/page_power.h"
@@ -390,6 +391,8 @@ void main_menu_init(void) {
     progress_bar.start = 0;
     progress_bar.val = 0;
 
+    fw_notice_menu_init(menu, pp_version.label);
+
     // Create Keyboard Object
     keyboard_init();
 }
@@ -410,6 +413,8 @@ static void handle_bootup_action() {
 void main_menu_update() {
     static uint32_t delta_ms = 0;
     uint32_t now_ms = time_ms();
+
+    fw_notice_tick();
     delta_ms = now_ms - delta_ms;
 
     for (uint32_t i = 0; i < page_packs_count; i++) {

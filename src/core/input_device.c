@@ -51,6 +51,7 @@
 #include "ui/page_power.h"
 #include "ui/page_scannow.h"
 #include "ui/page_source.h"
+#include "ui/ui_fw_notice.h"
 #include "ui/ui_image_setting.h"
 #include "ui/ui_main_menu.h"
 #include "ui/ui_osd_element_pos.h"
@@ -616,6 +617,7 @@ static void press_after_dvr(uintptr_t unused) {
 void btn_press(void) // long press left key
 {
     if (dvr_input_blocked()) return;
+    if (fw_notice_popup_active() && fw_notice_handle_key(FW_NOTICE_KEY_BACK)) return;
     LOGI("btn_press (%d)", g_app_state);
     if (g_scanning || (g_init_done != 1)) // no long pree Enter before done with init
         return;
@@ -681,6 +683,7 @@ void btn_press(void) // long press left key
 void btn_click(void) // short press enter key
 {
     if (dvr_input_blocked()) return;
+    if (fw_notice_popup_active() && fw_notice_handle_key(FW_NOTICE_KEY_CLICK)) return;
     LOGI("btn_click (%d)", g_app_state);
     if (g_init_done != 1) // no short pree Enter before done with init
         return;
@@ -825,6 +828,7 @@ void rbtn_click(right_button_t click_type) {
 
 void roller_up(void) {
     if (dvr_input_blocked()) return;
+    if (fw_notice_popup_active() && fw_notice_handle_key(FW_NOTICE_KEY_UP)) return;
     LOGI("roller up (%d)", g_app_state);
 
     if (g_scanning)
@@ -861,6 +865,7 @@ void roller_up(void) {
 
 void roller_down(void) {
     if (dvr_input_blocked()) return;
+    if (fw_notice_popup_active() && fw_notice_handle_key(FW_NOTICE_KEY_DOWN)) return;
     LOGI("roller down (%d)", g_app_state);
 
     if (g_scanning)
