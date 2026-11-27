@@ -68,6 +68,9 @@ void app_switch_to_menu() {
     if (g_source_info.source == SOURCE_HDMI_IN) // HDMI
         IT66121_init();
 
+#if defined(HDZGOGGLE2)
+    goggle2_set_analog_video_active(false);
+#endif
     rtc6715.init(0, 0);
 #if defined(HDZBOXPRO) || defined(HDZGOGGLE2)
     scan_core_notify_analog_powered_off();
@@ -94,6 +97,19 @@ void app_exit_menu() {
 
 void app_switch_to_analog(bool is_av_in) {
     if (dvr_defer_transition(analog_after_dvr, is_av_in)) return;
+    bool use_internal = !is_av_in;
+#if defined(HDZGOGGLE2)
+    if (use_internal &&
+        g_setting.source.analog_module == SETTING_SOURCES_ANALOG_MODULE_EXTERNAL &&
+        !g_setting.source.auto_protocol_detect) {
+        // The receivers share an input. Shut down the built-in one before
+        // powering the bay. Dual still uses the built-in receiver.
+        use_internal = false;
+        rtc6715.init(0, 0);
+        scan_core_notify_analog_powered_off();
+    }
+    goggle2_set_analog_video_active(!is_av_in);
+#endif
     dvr_update_vi_conf(VR_720P50);
     osd_fhd(0);
     osd_show(true);
@@ -110,33 +126,12 @@ void app_switch_to_analog(bool is_av_in) {
 #if defined(HDZBOXPRO) || defined(HDZGOGGLE2)
         scan_core_notify_analog_powered_off();
 #endif
-    } else {
-#if defined(HDZGOGGLE2)
-        // Analog "Module" source. The Built-in receiver (rtc6715) and the
-        // Expansion module share the bay's analog input, so only one may drive
-        // it. When the user picks Expansion, powering and tuning the internal
-        // receiver here drives that shared input and overrides the external
-        // module -- the cause of "External is ignored, always uses Built-in".
-        // Keep the internal receiver powered down; Analog_Module_Power() keeps
-        // the expansion module powered while it is the active source.
-        //
-        // Dual (auto_protocol_detect) always uses the Built-in receiver -- it
-        // probes and tunes the internal rtc6715 and cannot use the Expansion
-        // module -- so it falls through to the Built-in branch regardless of
-        // the Analog Module setting.
-        if (g_setting.source.analog_module == SETTING_SOURCES_ANALOG_MODULE_EXTERNAL &&
-            !g_setting.source.auto_protocol_detect) {
-            rtc6715.init(0, 0);
-            scan_core_notify_analog_powered_off();
-        } else
-#endif
-        {
-            rtc6715.init(1, g_setting.record.audio_source == SETTING_RECORD_AUDIO_SOURCE_AV_IN);
-            rtc6715.set_ch(g_setting.source.analog_channel - 1);
+    } else if (use_internal) {
+        rtc6715.init(1, g_setting.record.audio_source == SETTING_RECORD_AUDIO_SOURCE_AV_IN);
+        rtc6715.set_ch(g_setting.source.analog_channel - 1);
 #if defined(HDZBOXPRO) || defined(HDZGOGGLE2)
-            scan_core_notify_analog_powered_on();
+        scan_core_notify_analog_powered_on();
 #endif
-        }
     }
 
     g_setting.autoscan.last_source = is_av_in ? SETTING_AUTOSCAN_SOURCE_AV_IN : SETTING_AUTOSCAN_SOURCE_AV_MODULE;
@@ -159,6 +154,9 @@ void app_switch_to_analog(bool is_av_in) {
 
 void app_switch_to_hdmi_in() {
     if (dvr_defer_transition(hdmi_after_dvr, 0)) return;
+#if defined(HDZGOGGLE2)
+    goggle2_set_analog_video_active(false);
+#endif
     rtc6715.init(0, 0);
 #if defined(HDZBOXPRO) || defined(HDZGOGGLE2)
     scan_core_notify_analog_powered_off();
@@ -199,6 +197,9 @@ void app_switch_to_hdzero(bool is_default) {
     if (dvr_defer_transition(hdz_after_dvr, is_default)) return;
     int ch;
 
+#if defined(HDZGOGGLE2)
+    goggle2_set_analog_video_active(false);
+#endif
     rtc6715.init(0, 0);
 #if defined(HDZBOXPRO) || defined(HDZGOGGLE2)
     scan_core_notify_analog_powered_off();
