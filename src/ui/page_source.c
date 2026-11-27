@@ -387,6 +387,9 @@ void page_source_select_auto_detect() {
     if (dvr_defer_transition(source_after_dvr, 4)) return;
     g_setting.source.auto_protocol_detect = true;
     settings_put_bool("source", "auto_protocol_detect", true);
+#if defined(HDZGOGGLE2)
+    Analog_Module_Power(false); // Release the shared input before probing on Built-in.
+#endif
 
     // Show the loading bar immediately so the user gets the same feedback
     // they'd see when picking HDZero directly. Flush the LV timer so the bar
