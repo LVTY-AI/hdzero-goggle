@@ -9,6 +9,7 @@
 #include "driver/screen.h"
 #include "driver/rtc6715.h"
 #include "core/app_state.h"
+#include "core/common.hh"
 #include "core/settings.h"
 #include "ui/ui_main_menu.h"
 
@@ -23,6 +24,34 @@ source_info_t g_source_info;
 progress_bar_t progress_bar;
 int valid_channel_tb[10], user_select_index;
 extern pthread_mutex_t hardware_mutex;
+
+#if defined(HDZGOGGLE2)
+static int bay_power_arg, bay_beeps;
+hw_revision_t getHwRevision(void) { return HW_REV_2; }
+void DM5680_ExternalAnalog_Power(uint8_t on) { bay_power_arg = on; }
+void beep_dur(int ms) { bay_beeps++; }
+
+static void test_expansion_power(void) {
+    g_setting.source.analog_module = SETTING_SOURCES_ANALOG_MODULE_EXTERNAL;
+    g_setting.power.power_ana = true;
+    g_source_info.source = SOURCE_AV_MODULE; // The menu remembers Analog.
+    Analog_Module_Power(true);
+    assert(bay_power_arg == 1 && bay_beeps == 0);
+    goggle2_set_analog_video_active(true);
+    assert(bay_power_arg == 0 && bay_beeps == 1);
+    goggle2_set_analog_video_active(false);
+    assert(bay_power_arg == 1 && bay_beeps == 2);
+
+    g_setting.power.power_ana = false;
+    Analog_Module_Power(true);
+    goggle2_set_analog_video_active(true);
+    goggle2_set_analog_video_active(false);
+    assert(bay_power_arg == 0 && bay_beeps == 3);
+    g_setting.source.auto_protocol_detect = true;
+    Analog_Module_Power(false);
+    assert(bay_power_arg == 1 && bay_beeps == 4);
+}
+#endif
 
 static void publish(uint8_t mode, uint8_t ratio) {
     uint8_t packet[13] = {0};
@@ -152,6 +181,9 @@ int main(void) {
     rf_init_error = 0;
     app_switch_to_hdzero(true);
     assert(g_hw_stat.hdzero_open && baseband_on && channel_tunes == 1);
+#endif
+#if defined(HDZGOGGLE2)
+    test_expansion_power();
 #endif
     puts("camera mode: OSD readback, in-flight updates and direct-entry cache passed");
 }
