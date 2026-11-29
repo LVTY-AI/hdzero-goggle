@@ -1,8 +1,8 @@
 # ripples' Custom HDZero Goggles Firmware
 
-**v2.0.0 is out!!!** 2.0.0 is not yet available here on Github. To download and install, please go to this [Google Drive Link](https://drive.google.com/drive/folders/14ezBpQo4ZG21I2yrCcF9tBsc_OlxSsZO?usp=share_link)
+**v2.0.0 is out!!!** 2.0.0 is not yet available here on Github, and will take some time. To download and install 2.0.0, please visit my [Official Releases Webpage](https://lvty.ai/ripples/releases) or my backup [Google Drive Link](https://drive.google.com/drive/folders/14ezBpQo4ZG21I2yrCcF9tBsc_OlxSsZO?usp=share_link)
 
-To install this firmware, head on over to the [releases](https://github.com/LVTY-AI/hdzero-goggle/releases) page and download the latest version for your goggles! I also have backups on [Google Drive](https://drive.google.com/drive/folders/1L3Wu2_ggWYJpjnqjVrTsP1es7GogYQT6?usp=share_link), as well as the recovery firmware files and VTX firmwares on there.
+To install this Github firmware, head on over to the [releases](https://github.com/LVTY-AI/hdzero-goggle/releases) page and download the latest version for your goggles! I also have backups on [Google Drive](https://drive.google.com/drive/folders/1L3Wu2_ggWYJpjnqjVrTsP1es7GogYQT6?usp=share_link), as well as the recovery firmware files and VTX firmwares on there.
 
 ## A couple of quick FAQ's I get very often:
 
@@ -23,14 +23,14 @@ My firmware has many new features, critical fixes, and general bug fixes that yo
 
 **4. Which goggles are supported on your firmware?**
 
-I currently support all of the HDZero branded goggles. This includes the G1, G2, BoxPro, and BoxPro+. Divimath products are NOT supported and using my firmware for those goggles will brick them. As a side note, the G2 is the only goggle I don't personally own, and while it is fully supported right now, it relies on a small group of testers to prove some features work and work out the bugs. Due to this, some features may arrive slower on the G2's, there may be a few more bugs, and for some future planned features, there will be no G2 support unless I acquire a set myself. Divimath goggles cannot be supported unless I get my hands on a set myself.
+I currently support all of the HDZero branded goggles. This includes the G1, G2, BoxPro, and BoxPro+. Divimath products are NOT supported and using my firmware for those goggles will brick them. Divimath goggles cannot be supported unless I get my hands on both versions myself, as there are 2 versions with vastly different hardware.
 
 
 **5. How can I support you and this project?**
 
 If you'd like to support the work I'm doing here (and help me get a G2 for testing), you can send a donation here: [Paypal](https://www.paypal.com/paypalme/ripleyjb)
 
-I also appreciate people who want to test for me with their G2's. Send me a message on Discord if you'd like to test for me. Additionally, I appreciate anyone who either wants to contribute to the project here on Github, has suggestions for the project, or simply reports bugs that you find. Spreading the word about this firmware is greatly appreciated as well, as many pilots simply don't know it's out there. Maybe you guys can convince HDZero to send me some goggles for testing and adopt this as the offical firmware!
+I appreciate anyone who either wants to contribute to the project here on Github, has suggestions for the project, or simply reports bugs that you find. Spreading the word about this firmware is greatly appreciated as well, as many pilots simply don't know it's out there. Maybe you guys can convince HDZero to send me some goggles for testing and adopt this as the offical firmware!
 
 As a perk for donating, your feature requests will get top priority and I'll give you early access to upcoming firmwares (there's some really cool stuff to come). I'll also have a special firmware version with some extra goodies as a thank you to those who donated $25 or more. Be sure to drop your Discord username/Github username in the donation description so I know who you are if you'd like access to priority feature requests, early access firmwares or the extra goodies firmware. It is not a requirement to donate. Firmware releases will continue to be free. Donations for this project help cover costs related to this project and will contribute to better support for all goggles users!
 
