@@ -3,21 +3,26 @@
   cmake,
   lib,
   mtdutils,
+  rsync,
   stdenv,
 
   # defined by this project
   hdzero-goggle-src,
   toolchain,
+
+  # one of: goggle, goggle2, boxpro
+  target,
 }:
 let
   inherit (lib)
     readFile
     removeSuffix
+    toUpper
     ;
   version = removeSuffix "\n" (readFile (hdzero-goggle-src + "/VERSION"));
 in
 stdenv.mkDerivation {
-  pname = "hdzero-goggle";
+  pname = "hdzero-${target}";
   version = version;
   src = hdzero-goggle-src;
   postPatch = ''
@@ -31,11 +36,12 @@ stdenv.mkDerivation {
   nativeBuildInputs = [
     cmake
     mtdutils
+    rsync
   ];
   buildPhase = ''
-    mkdir build_boxpro
-    cmake . -DHDZ_BOXPRO=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=${toolchain}/share/buildroot/toolchainfile.cmake -Bbuild_boxpro
-    cd build_boxpro
+    mkdir build_${target}
+    cmake . -DHDZ_${toUpper target}=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=${toolchain}/share/buildroot/toolchainfile.cmake -Bbuild_${target}
+    cd build_${target}
     make all -j$NIX_BUILD_CORES
     mv out $out
   '';

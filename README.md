@@ -93,11 +93,15 @@ The nix build system can be used to build the firmware on any linux system.
 Make sure that nix [is installed](https://nixos.org/download/), and the [flakes feature](https://wiki.nixos.org/wiki/Flakes) is enabled.  
 No bootstrapping or installation of any tools is required.
 
-Use this command to build the firmware
+Use one of these commands to build the firmware
 
 ```shellSession
 nix build .#goggle-app
+nix build .#goggle2-app
+nix build .#boxpro-app
 ```
+
+To verify that all three targets build without creating `result` links, run `nix flake check`. It prints nothing on success.
 
 After this succeeds, the firmware can be found under `./result` in the current directory.
 
