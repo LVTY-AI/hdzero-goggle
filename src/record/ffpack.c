@@ -114,48 +114,26 @@ FFPack_t* ffpack_openFile(char* sName, void* context)
     return ff;
 }
 
+int ffpack_discard(FFPack_t* ff)
+{
+    AVFormatContext* fmt = ff->ofmtContext;
+    int ret = 0;
+    if (fmt->flags & AVFMT_NOFILE)
+        avio_context_free(&fmt->pb);
+    else
+        ret = avio_closep(&fmt->pb);
+    avformat_free_context(fmt);
+    free(ff);
+    return ret;
+}
+
 FFPackCloseResult_t ffpack_close(FFPack_t* ff)
 {
-    FFPackCloseResult_t result = {0};
+    FFPackCloseResult_t result;
     LOGD("ff=%p\n", ff);
-
-    //flush all data
     result.flush = av_write_frame(ff->ofmtContext, NULL);
-
-    //LOGD("ofmt=%p\n", ff->ofmtContext);
-
-    //Write file trailer
     result.trailer = av_write_trailer(ff->ofmtContext);
-
-    if( ff->ofmtContext != NULL )
-    {
-        if(!(ff->ofmtContext->flags & AVFMT_NOFILE))
-        {
-            //LOGD("close pb=%p\n", ff->ofmtContext->pb);
-            result.io = avio_close(ff->ofmtContext->pb);
-        }
-        else {
-            //LOGD("free pb=%p\n", ff->ofmtContext->pb);
-            avio_context_free(&ff->ofmtContext->pb);
-        }
-
-#if(0)
-        /* would cause an exception */
-        int i;
-        AVCodecParameters* cp;
-        for( i=0; i<ff->ofmtContext->nb_streams; i++ ) {
-            cp = ff->ofmtContext->streams[i]->codecpar;
-            if( (cp->extradata_size > 0) && (cp->extradata != NULL) ) {
-                av_free(cp->extradata);
-            }
-        }
-#endif
-
-        //LOGD("free ofmt\n");
-        avformat_free_context(ff->ofmtContext);
-    }
-
-    free(ff);
+    result.io = ffpack_discard(ff);
 
     LOGD("done: flush=%d trailer=%d io=%d\n",
          result.flush, result.trailer, result.io);

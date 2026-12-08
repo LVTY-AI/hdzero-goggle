@@ -70,6 +70,8 @@ int  ffpack_newDataStream (FFPack_t* ff, uint16_t programId, FFStreamParameters_
 int  ffpack_start(FFPack_t* ff);
 int  ffpack_input(FFPack_t* ff, int streamIndex, uint8_t* frameData, int frameLen, bool keyFrame, uint64_t pts);
 FFPackCloseResult_t ffpack_close(FFPack_t* ff);
+// Release a muxer without writing a trailer when header setup failed.
+int  ffpack_discard(FFPack_t* ff);
 int  ffpack_inputStream(FFPack_t* ff, int streamIndex, void* stream, void* pkt);
 
 void ffpack_setParams(FFPack_t* ff, int streamIndex, void* param);

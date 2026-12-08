@@ -275,7 +275,7 @@ static void record_closeFile(RecordContext_t *recCtx, const char *reason) {
                 reason, filePath, result.flush, result.trailer, result.io);
 }
 
-void record_stop(RecordContext_t *recCtx) {
+void record_stop(RecordContext_t *recCtx, bool fileError) {
     bool hadRecording = recCtx->ff != NULL;
     if (hadRecording) {
         rec_dbg_log("record_stop begin packType='%s'", recCtx->params.packType);
@@ -295,7 +295,7 @@ void record_stop(RecordContext_t *recCtx) {
     recCtx->stateGoing = REC_statStop;
     pthread_mutex_unlock(&recCtx->mutex);
 
-    int stopStatus = record_stopStatus(recCtx);
+    int stopStatus = fileError ? REC_statusFileError : record_stopStatus(recCtx);
     record_saveStatus(recCtx, stopStatus);
     remove(NOW_RECORDING_FILE);
     if (hadRecording) {
@@ -506,7 +506,7 @@ int record_start(RecordContext_t *recCtx) {
 
 failed:
     LOGE("start failed: %d", ret);
-    record_stop(recCtx);
+    record_stop(recCtx, false);
     return ret;
 }
 
@@ -565,7 +565,6 @@ bool record_pack(RecordContext_t *recCtx) {
         LOGE("open failed");
         goto failed;
     }
-    recCtx->ff = ff;
 
     vi2venc_getSpsPpsInfo(recCtx->vv, &veHeader, true);
     // LOGD("dump spspps");
@@ -610,6 +609,7 @@ bool record_pack(RecordContext_t *recCtx) {
         goto failed;
     }
 
+    recCtx->ff = ff;
     recCtx->tickBegin = get_tickCount();
     recCtx->nbFileIndex++;
     vi2venc_requestIFrame(recCtx->vv);
@@ -635,11 +635,15 @@ bool record_pack(RecordContext_t *recCtx) {
 
 failed:
     LOGE("create %s failed", sFile);
-    remove(sFile);
-    if (recCtx->ff != NULL) {
-        record_closeFile(recCtx, "segment_start_failed");
+    rec_dbg_log("segment start failed file='%s'", sFile);
+    if (ff != NULL) {
+        ffpack_discard(ff);
+        unlink(sFile);
     }
+    // Stopping joins the encoders, so release the lock before they drain.
     pthread_mutex_unlock(&recCtx->mutex);
+    recCtx->stateGo = REC_statStop;
+    record_stop(recCtx, true);
     return true;
 }
 
@@ -651,6 +655,10 @@ int vv_onFrame(void *vvPtr, uint8_t *frameData, int frameLen, VencFrameType_e fr
     pthread_mutex_lock(&recCtx->mutex);
 
     FFPack_t *ff = (FFPack_t *)recCtx->ff;
+    if (ff == NULL) {
+        pthread_mutex_unlock(&recCtx->mutex);
+        return 0;
+    }
     int streamIndex = recCtx->nbVideoStreamIndex;
 
     if (recCtx->nbFramesTotal == 0) {
@@ -738,6 +746,10 @@ int aa_onFrame(void *aaPtr, uint8_t *frameData, int frameLen, uint64_t pts, void
     pthread_mutex_lock(&recCtx->mutex);
 
     FFPack_t *ff = (FFPack_t *)recCtx->ff;
+    if (ff == NULL) {
+        pthread_mutex_unlock(&recCtx->mutex);
+        return 0;
+    }
     int streamIndex = recCtx->nbAudioStreamIndex;
 
     if (recCtx->nbAudioFrames == 0) {
@@ -913,11 +925,11 @@ void record_run(RecordContext_t *recCtx, RecordState_e stateGo) {
         if (recCtx->stateGo == REC_statRun) {
             record_start(recCtx);
         } else if (recCtx->stateGo == REC_statStop) {
-            record_stop(recCtx);
+            record_stop(recCtx, false);
         }
     } else if (recCtx->stateGoing == REC_statRun) {
         if (record_shouldStop(recCtx)) {
-            record_stop(recCtx);
+            record_stop(recCtx, false);
         } else {
             uint32_t tickNow = get_tickCount();
             if ((tickNow - recCtx->fpsStatus.tickFps) >= 1000) {
@@ -1275,7 +1287,7 @@ int main(int argc, char *argv[]) {
 failed:
     LOGD("exit ...");
 
-    record_stop(&recCtx);
+    record_stop(&recCtx, false);
     ai2ao_deinitSys(recCtx.ao);
     ai2aenc_deinitSys(recCtx.aa);
     vi2live_deinitSys(recCtx.vvLive);
