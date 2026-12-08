@@ -15,6 +15,7 @@
 #include "log/log.h"
 #include "ui/page_common.h"
 #include "ui/page_osd.h"
+#include "ui/ui_lv.h"
 #include "util/math.h"
 
 #define CANVAS_WIDTH 445
@@ -619,7 +620,7 @@ void ui_osd_element_pos_on_enter() {
 
 void ui_osd_element_pos_update() {
     if (show_osd_element_pos_ui)
-        lv_obj_clear_flag(ui_root_container, LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(ui_root_container);
     else
         lv_obj_add_flag(ui_root_container, LV_OBJ_FLAG_HIDDEN);
 }

@@ -37,7 +37,7 @@ static void *pthread_recv_esp32(void *arg) {
     int i, len = 0;
     uint8_t buffer[128];
     fd_set rd;
-    struct timeval tv = {0, 100000};
+    struct timeval tv;
 
     // Init UART buffers
     uart3_rptr = 0;
@@ -49,6 +49,10 @@ static void *pthread_recv_esp32(void *arg) {
     for (;;) {
         FD_ZERO(&rd);
         FD_SET(fd_esp32, &rd);
+        // Linux select() overwrites tv with the time left: re-arm it every
+        // pass, or after the first timeout it is {0,0} and this loop spins.
+        tv.tv_sec = 0;
+        tv.tv_usec = 100000;
         if (stopping) {
             LOGI("UART3:stopping, exiting thread.");
             return NULL;
