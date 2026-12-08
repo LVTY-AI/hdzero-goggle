@@ -4,6 +4,7 @@
   libxcrypt,
   sdl2-compat,
   mtdutils,
+  rsync,
 
   # defined by this project
   toolchain,
@@ -14,6 +15,7 @@ mkShell {
     libxcrypt
     sdl2-compat.dev
     mtdutils
+    rsync
   ];
   CMAKE_TOOLCHAIN_FILE = "${toolchain}/share/buildroot/toolchainfile.cmake";
 }
