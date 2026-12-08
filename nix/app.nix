@@ -28,7 +28,7 @@ stdenv.mkDerivation {
   postPatch = ''
     substituteInPlace ./mkapp/mkapp_ota.sh \
       --replace-fail "APP_VERSION=\$(get_app_version)" "APP_VERSION=${version}"
-    patchShebangs ./mkapp
+    patchShebangs --build ./mkapp/mkapp_ota.sh
   '';
   dontConfigure = true;
   dontInstall = true;
