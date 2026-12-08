@@ -22,6 +22,7 @@
 #include "core/dvr.h"
 #include "core/elrs.h"
 #include "core/msp_displayport.h"
+#include "ui/ui_lv.h"
 #include "core/scan_core.h"
 #include "core/settings.h"
 #include "platform/paths.h"
@@ -191,8 +192,8 @@ void osd_llock_show(bool bShow) {
 
     if (g_latency_locked) {
         osd_resource_path(buf, "%s", is_fhd, LLOCK_bmp);
-        lv_img_set_src(g_osd_hdzero.latency_lock[is_fhd], buf);
-        lv_obj_clear_flag(g_osd_hdzero.latency_lock[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_img_set_file(g_osd_hdzero.latency_lock[is_fhd], buf);
+        ui_obj_show(g_osd_hdzero.latency_lock[is_fhd]);
     } else
         lv_obj_add_flag(g_osd_hdzero.latency_lock[is_fhd], LV_OBJ_FLAG_HIDDEN);
 }
@@ -207,13 +208,13 @@ void osd_rec_show(bool bShow) {
 
     if (!g_sdcard_enable || !g_sdcard_ready) {
         osd_resource_path(buf, "%s", is_fhd, noSdcard_bmp);
-        lv_img_set_src(g_osd_hdzero.sd_rec[is_fhd], buf);
-        lv_obj_clear_flag(g_osd_hdzero.sd_rec[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_img_set_file(g_osd_hdzero.sd_rec[is_fhd], buf);
+        ui_obj_show(g_osd_hdzero.sd_rec[is_fhd]);
     } else {
         if (dvr_is_recording) {
             osd_resource_path(buf, "%s", is_fhd, recording_bmp);
-            lv_img_set_src(g_osd_hdzero.sd_rec[is_fhd], buf);
-            lv_obj_clear_flag(g_osd_hdzero.sd_rec[is_fhd], LV_OBJ_FLAG_HIDDEN);
+            ui_img_set_file(g_osd_hdzero.sd_rec[is_fhd], buf);
+            ui_obj_show(g_osd_hdzero.sd_rec[is_fhd]);
         } else
             lv_obj_add_flag(g_osd_hdzero.sd_rec[is_fhd], LV_OBJ_FLAG_HIDDEN);
     }
@@ -243,7 +244,7 @@ void osd_battery_low_show() {
         osd_resource_path(buf, "%s", is_fhd, lowBattery_gif);
         osd_gif_set_src_cached(g_osd_hdzero.battery_low[is_fhd], osd_gif_src_battery_low[is_fhd],
                                sizeof(osd_gif_src_battery_low[is_fhd]), buf);
-        lv_obj_clear_flag(g_osd_hdzero.battery_low[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.battery_low[is_fhd]);
     } else
         lv_obj_add_flag(g_osd_hdzero.battery_low[is_fhd], LV_OBJ_FLAG_HIDDEN);
 }
@@ -262,32 +263,32 @@ void osd_battery_voltage_show(bool bShow) {
     char buf[128];
 
     battery_get_voltage_str(buf);
-    lv_label_set_text(g_osd_hdzero.battery_voltage[is_fhd], buf);
+    ui_label_set_text(g_osd_hdzero.battery_voltage[is_fhd], buf);
 
     bool crit_blink = false;
     if (is_gradual) {
         if (lvl == BATTERY_WARN_SUBTLE)
-            lv_obj_set_style_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(255, 191, 0), 0); // amber
+            ui_obj_set_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(255, 191, 0)); // amber
         else if (lvl == BATTERY_WARN_SLOW)
-            lv_obj_set_style_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(255, 128, 0), 0); // orange
+            ui_obj_set_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(255, 128, 0)); // orange
         else if (lvl == BATTERY_WARN_RAPID)
-            lv_obj_set_style_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(255, 0, 0), 0); // red
+            ui_obj_set_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(255, 0, 0)); // red
         else if (lvl == BATTERY_WARN_CRITICAL)
-            lv_obj_set_style_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(220, 0, 0), 0); // dark red
+            ui_obj_set_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(220, 0, 0)); // dark red
         else
-            lv_obj_set_style_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(255, 255, 255), 0);
+            ui_obj_set_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(255, 255, 255));
         // critical blinks the voltage text to mirror the menu (400 ms phase)
         crit_blink = (lvl == BATTERY_WARN_CRITICAL) && ((lv_tick_get() / 400) % 2);
     } else if (battery_is_low()) {
-        lv_obj_set_style_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(255, 0, 0), 0);
+        ui_obj_set_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(255, 0, 0));
     } else {
-        lv_obj_set_style_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(255, 255, 255), 0);
+        ui_obj_set_text_color(g_osd_hdzero.battery_voltage[is_fhd], lv_color_make(255, 255, 255));
     }
 
     if (crit_blink)
         lv_obj_add_flag(g_osd_hdzero.battery_voltage[is_fhd], LV_OBJ_FLAG_HIDDEN);
     else
-        lv_obj_clear_flag(g_osd_hdzero.battery_voltage[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.battery_voltage[is_fhd]);
 }
 
 void osd_clock_date_show(bool bShow) {
@@ -296,9 +297,9 @@ void osd_clock_date_show(bool bShow) {
         return;
     }
 
-    lv_label_set_text(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_DATE], clock_date);
-    lv_obj_set_style_text_color(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_DATE], lv_color_make(255, 255, 255), 0);
-    lv_obj_clear_flag(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_DATE], LV_OBJ_FLAG_HIDDEN);
+    ui_label_set_text(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_DATE], clock_date);
+    ui_obj_set_text_color(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_DATE], lv_color_make(255, 255, 255));
+    ui_obj_show(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_DATE]);
 }
 
 void osd_clock_time_show(bool bShow) {
@@ -308,12 +309,12 @@ void osd_clock_time_show(bool bShow) {
         return;
     }
 
-    lv_label_set_text(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_TIME], clock_time);
-    lv_label_set_text(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_FORMAT], clock_format);
-    lv_obj_set_style_text_color(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_TIME], lv_color_make(255, 255, 255), 0);
-    lv_obj_set_style_text_color(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_FORMAT], lv_color_make(255, 255, 255), 0);
-    lv_obj_clear_flag(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_TIME], LV_OBJ_FLAG_HIDDEN);
-    lv_obj_clear_flag(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_FORMAT], LV_OBJ_FLAG_HIDDEN);
+    ui_label_set_text(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_TIME], clock_time);
+    ui_label_set_text(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_FORMAT], clock_format);
+    ui_obj_set_text_color(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_TIME], lv_color_make(255, 255, 255));
+    ui_obj_set_text_color(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_FORMAT], lv_color_make(255, 255, 255));
+    ui_obj_show(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_TIME]);
+    ui_obj_show(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_FORMAT]);
 }
 
 void osd_clock_show(bool bShow) {
@@ -336,8 +337,8 @@ void osd_topfan_show(bool bShow) {
     if (g_setting.fans.top_speed > 5)
         return;
     osd_resource_path(buf, "fan%d.bmp", is_fhd, fan_speed.top);
-    lv_img_set_src(g_osd_hdzero.topfan_speed[is_fhd], buf);
-    lv_obj_clear_flag(g_osd_hdzero.topfan_speed[is_fhd], LV_OBJ_FLAG_HIDDEN);
+    ui_img_set_file(g_osd_hdzero.topfan_speed[is_fhd], buf);
+    ui_obj_show(g_osd_hdzero.topfan_speed[is_fhd]);
 }
 
 void osd_vrxtemp_show() {
@@ -346,7 +347,7 @@ void osd_vrxtemp_show() {
         osd_resource_path(buf, "%s", is_fhd, VrxTemp7_gif);
         osd_gif_set_src_cached(g_osd_hdzero.vrx_temp[is_fhd], osd_gif_src_vrx_temp[is_fhd],
                                sizeof(osd_gif_src_vrx_temp[is_fhd]), buf);
-        lv_obj_clear_flag(g_osd_hdzero.vrx_temp[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.vrx_temp[is_fhd]);
     } else
         lv_obj_add_flag(g_osd_hdzero.vrx_temp[is_fhd], LV_OBJ_FLAG_HIDDEN);
 }
@@ -366,8 +367,8 @@ void osd_vlq_show(bool bShow) {
         osd_resource_path(buf, "%s", is_fhd, "VLQ1.bmp");
     }
 
-    lv_img_set_src(g_osd_hdzero.vlq[is_fhd], buf);
-    lv_obj_clear_flag(g_osd_hdzero.vlq[is_fhd], LV_OBJ_FLAG_HIDDEN);
+    ui_img_set_file(g_osd_hdzero.vlq[is_fhd], buf);
+    ui_obj_show(g_osd_hdzero.vlq[is_fhd]);
 }
 
 void osd_analog_rssi_update_location() {
@@ -409,7 +410,7 @@ void osd_analog_rssi_show(bool bShow) {
         return;
     }
 
-    lv_obj_clear_flag(analog_rssi_bar, LV_OBJ_FLAG_HIDDEN);
+    ui_obj_show(analog_rssi_bar);
 
     int rssi_volt_mv;
 
@@ -509,10 +510,10 @@ void osd_channel_show(bool bShow) {
     // "Detecting..." status in the same style as the red "To R1/Dual?"
     // preview, and keep it up until osd_detecting_show(false) drops the flag.
     if (osd_detecting) {
-        lv_label_set_text(g_osd_hdzero.channel[is_fhd], "  Detecting...  ");
-        lv_obj_set_style_text_color(g_osd_hdzero.channel[is_fhd], lv_color_make(0xFF, 0x20, 0x20), 0);
+        ui_label_set_text(g_osd_hdzero.channel[is_fhd], "  Detecting...  ");
+        ui_obj_set_text_color(g_osd_hdzero.channel[is_fhd], lv_color_make(0xFF, 0x20, 0x20));
         lv_obj_set_style_bg_opa(g_osd_hdzero.channel[is_fhd], LV_OPA_100, 0);
-        lv_obj_clear_flag(g_osd_hdzero.channel[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.channel[is_fhd]);
         return;
     }
 
@@ -583,9 +584,9 @@ void osd_channel_show(bool bShow) {
     }
 
     if (channel_osd_mode & 0x80 || (bShow && channel_osd_mode && g_setting.osd.element[OSD_GOGGLE_CHANNEL].show)) {
-        lv_label_set_text(g_osd_hdzero.channel[is_fhd], buf);
-        lv_obj_set_style_text_color(g_osd_hdzero.channel[is_fhd], color, 0);
-        lv_obj_clear_flag(g_osd_hdzero.channel[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_label_set_text(g_osd_hdzero.channel[is_fhd], buf);
+        ui_obj_set_text_color(g_osd_hdzero.channel[is_fhd], color);
+        ui_obj_show(g_osd_hdzero.channel[is_fhd]);
     } else {
         lv_obj_add_flag(g_osd_hdzero.channel[is_fhd], LV_OBJ_FLAG_HIDDEN);
     }
@@ -597,17 +598,17 @@ void osd_channel_show(bool bShow) {
         uint8_t const sent_channel = (is_hdz ? g_setting.scan.channel
                                              : g_setting.source.analog_channel) & 0x7F;
         if (g_setting.elrs.vtx_sent_style == SETTING_VTX_SENT_STYLE_SUBTLE) {
-            lv_label_set_text(g_osd_hdzero.vtx_sent[is_fhd], "VTX SENT");
+            ui_label_set_text(g_osd_hdzero.vtx_sent[is_fhd], "VTX SENT");
             lv_obj_set_style_bg_opa(g_osd_hdzero.vtx_sent[is_fhd], LV_OPA_TRANSP, 0);
-            lv_obj_set_style_text_color(g_osd_hdzero.vtx_sent[is_fhd], lv_color_make(0x00, 0xB0, 0x00), 0);
+            ui_obj_set_text_color(g_osd_hdzero.vtx_sent[is_fhd], lv_color_make(0x00, 0xB0, 0x00));
         } else {
             snprintf(buf, sizeof(buf), "  %s  VTX SENT  ",
                      channel2str(is_hdz, g_setting.source.hdzero_band, sent_channel));
-            lv_label_set_text(g_osd_hdzero.vtx_sent[is_fhd], buf);
+            ui_label_set_text(g_osd_hdzero.vtx_sent[is_fhd], buf);
             lv_obj_set_style_bg_opa(g_osd_hdzero.vtx_sent[is_fhd], LV_OPA_100, 0);
-            lv_obj_set_style_text_color(g_osd_hdzero.vtx_sent[is_fhd], lv_color_make(0x00, 0xFF, 0x00), 0);
+            ui_obj_set_text_color(g_osd_hdzero.vtx_sent[is_fhd], lv_color_make(0x00, 0xFF, 0x00));
         }
-        lv_obj_clear_flag(g_osd_hdzero.vtx_sent[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.vtx_sent[is_fhd]);
     } else {
         lv_obj_add_flag(g_osd_hdzero.vtx_sent[is_fhd], LV_OBJ_FLAG_HIDDEN);
     }
@@ -667,7 +668,7 @@ static void osd_object_create_label(uint8_t fhd, lv_obj_t **obj, char *text, set
     lv_label_set_text(*obj, text);
     osd_object_set_pos(fhd, *obj, pos);
 
-    lv_obj_set_style_text_color(*obj, lv_color_make(255, 255, 255), 0);
+    ui_obj_set_text_color(*obj, lv_color_make(255, 255, 255));
 
     switch (g_fc_variant_type) {
     case FC_VARIANT_ARDU:
@@ -687,7 +688,7 @@ static void osd_object_create_label(uint8_t fhd, lv_obj_t **obj, char *text, set
 
 void osd_show(bool show) {
     if (show)
-        lv_obj_clear_flag(scr_osd[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(scr_osd[is_fhd]);
     else {
         lv_obj_add_flag(scr_osd[0], LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(scr_osd[1], LV_OBJ_FLAG_HIDDEN);
@@ -744,80 +745,80 @@ bool fhd_change() {
 
 void osd_show_all_elements() {
     if (g_setting.osd.element[OSD_GOGGLE_CLOCK_DATE].show)
-        lv_obj_clear_flag(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_DATE], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_DATE]);
     else
         lv_obj_add_flag(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_DATE], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_CLOCK_TIME].show) {
-        lv_obj_clear_flag(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_TIME], LV_OBJ_FLAG_HIDDEN);
-        lv_obj_clear_flag(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_FORMAT], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_TIME]);
+        ui_obj_show(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_FORMAT]);
     } else {
         lv_obj_add_flag(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_TIME], LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(g_osd_hdzero.clock[is_fhd][OSD_CLOCK_FORMAT], LV_OBJ_FLAG_HIDDEN);
     }
 
     if (g_setting.osd.element[OSD_GOGGLE_TOPFAN_SPEED].show)
-        lv_obj_clear_flag(g_osd_hdzero.topfan_speed[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.topfan_speed[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.topfan_speed[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_BATTERY_LOW].show)
-        lv_obj_clear_flag(g_osd_hdzero.battery_low[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.battery_low[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.battery_low[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_BATTERY_VOLTAGE].show)
-        lv_obj_clear_flag(g_osd_hdzero.battery_voltage[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.battery_voltage[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.battery_voltage[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_VTX_TEMP].show)
-        lv_obj_clear_flag(g_osd_hdzero.vtx_temp[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.vtx_temp[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.vtx_temp[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_VRX_TEMP].show)
-        lv_obj_clear_flag(g_osd_hdzero.vrx_temp[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.vrx_temp[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.vrx_temp[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_LATENCY_LOCK].show)
-        lv_obj_clear_flag(g_osd_hdzero.latency_lock[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.latency_lock[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.latency_lock[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_CHANNEL].show)
-        lv_obj_clear_flag(g_osd_hdzero.channel[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.channel[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.channel[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_SD_REC].show)
-        lv_obj_clear_flag(g_osd_hdzero.sd_rec[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.sd_rec[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.sd_rec[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_VLQ].show)
-        lv_obj_clear_flag(g_osd_hdzero.vlq[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.vlq[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.vlq[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_ANT0].show)
-        lv_obj_clear_flag(g_osd_hdzero.ant0[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.ant0[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.ant0[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_ANT1].show)
-        lv_obj_clear_flag(g_osd_hdzero.ant1[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.ant1[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.ant1[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_ANT2].show)
-        lv_obj_clear_flag(g_osd_hdzero.ant2[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.ant2[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.ant2[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_ANT3].show)
-        lv_obj_clear_flag(g_osd_hdzero.ant3[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.ant3[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.ant3[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
@@ -835,7 +836,7 @@ void osd_show_all_elements() {
     if (osd_element_preview_analog && g_setting.osd.element[OSD_GOGGLE_ANALOG_RSSI].show) {
         // dummy value so the bar is visible while positioning
         lv_bar_set_value(analog_rssi_bar, 75, LV_ANIM_OFF);
-        lv_obj_clear_flag(analog_rssi_bar, LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(analog_rssi_bar);
     } else {
         lv_obj_add_flag(analog_rssi_bar, LV_OBJ_FLAG_HIDDEN);
     }
@@ -845,18 +846,18 @@ void osd_show_all_elements() {
         return;
 
     if (g_setting.osd.element[OSD_GOGGLE_TEMP_TOP].show)
-        lv_obj_clear_flag(g_osd_hdzero.osd_tempe[is_fhd][0], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.osd_tempe[is_fhd][0]);
     else
         lv_obj_add_flag(g_osd_hdzero.osd_tempe[is_fhd][0], LV_OBJ_FLAG_HIDDEN);
 
 #if defined(HDZGOGGLE) || defined(HDZGOGGLE2)
     if (g_setting.osd.element[OSD_GOGGLE_TEMP_LEFT].show)
-        lv_obj_clear_flag(g_osd_hdzero.osd_tempe[is_fhd][1], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.osd_tempe[is_fhd][1]);
     else
         lv_obj_add_flag(g_osd_hdzero.osd_tempe[is_fhd][1], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.osd.element[OSD_GOGGLE_TEMP_RIGHT].show)
-        lv_obj_clear_flag(g_osd_hdzero.osd_tempe[is_fhd][2], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.osd_tempe[is_fhd][2]);
     else
         lv_obj_add_flag(g_osd_hdzero.osd_tempe[is_fhd][2], LV_OBJ_FLAG_HIDDEN);
 #elif defined(HDZBOXPRO)
@@ -868,28 +869,28 @@ void osd_elements_set_dummy_sources() {
     char buf[128];
 
     osd_resource_path(buf, "%s", is_fhd, VtxTemp1_bmp);
-    lv_img_set_src(g_osd_hdzero.vtx_temp[is_fhd], buf);
+    ui_img_set_file(g_osd_hdzero.vtx_temp[is_fhd], buf);
 
     osd_resource_path(buf, "%s", is_fhd, ant2_bmp);
-    lv_img_set_src(g_osd_hdzero.ant0[is_fhd], buf);
+    ui_img_set_file(g_osd_hdzero.ant0[is_fhd], buf);
 
     osd_resource_path(buf, "%s", is_fhd, ant3_bmp);
-    lv_img_set_src(g_osd_hdzero.ant1[is_fhd], buf);
+    ui_img_set_file(g_osd_hdzero.ant1[is_fhd], buf);
 
     osd_resource_path(buf, "%s", is_fhd, ant4_bmp);
-    lv_img_set_src(g_osd_hdzero.ant2[is_fhd], buf);
+    ui_img_set_file(g_osd_hdzero.ant2[is_fhd], buf);
 
     osd_resource_path(buf, "%s", is_fhd, ant5_bmp);
-    lv_img_set_src(g_osd_hdzero.ant3[is_fhd], buf);
+    ui_img_set_file(g_osd_hdzero.ant3[is_fhd], buf);
 
     osd_resource_path(buf, "%s", is_fhd, recording_bmp);
-    lv_img_set_src(g_osd_hdzero.sd_rec[is_fhd], buf);
+    ui_img_set_file(g_osd_hdzero.sd_rec[is_fhd], buf);
 
     osd_resource_path(buf, "%s", is_fhd, VLQ9_bmp);
-    lv_img_set_src(g_osd_hdzero.vlq[is_fhd], buf);
+    ui_img_set_file(g_osd_hdzero.vlq[is_fhd], buf);
 
     osd_resource_path(buf, "%s", is_fhd, fan5_bmp);
-    lv_img_set_src(g_osd_hdzero.topfan_speed[is_fhd], buf);
+    ui_img_set_file(g_osd_hdzero.topfan_speed[is_fhd], buf);
 }
 
 #define FC_OSD_CHECK_PERIOD 200 // 25ms
@@ -957,11 +958,11 @@ void osd_hdzero_update(void) {
         } else {
             osd_resource_path(buf, "%s", is_fhd, blank_bmp);
         }
-        lv_img_set_src(g_osd_hdzero.vtx_temp[is_fhd], buf);
+        ui_img_set_file(g_osd_hdzero.vtx_temp[is_fhd], buf);
     }
 
     if (showRXOSD && source_is_hdzero && g_setting.osd.element[OSD_GOGGLE_VTX_TEMP].show)
-        lv_obj_clear_flag(g_osd_hdzero.vtx_temp[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.vtx_temp[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.vtx_temp[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
@@ -988,46 +989,46 @@ void osd_hdzero_update(void) {
     }
 
     osd_resource_path(buf, "ant%d.bmp", is_fhd, RSSI2Ant(rx_status[0].rx_rssi[1]));
-    lv_img_set_src(g_osd_hdzero.ant0[is_fhd], buf);
+    ui_img_set_file(g_osd_hdzero.ant0[is_fhd], buf);
 
     osd_resource_path(buf, "ant%d.bmp", is_fhd, RSSI2Ant(rx_status[0].rx_rssi[0]));
-    lv_img_set_src(g_osd_hdzero.ant1[is_fhd], buf);
+    ui_img_set_file(g_osd_hdzero.ant1[is_fhd], buf);
 
     osd_resource_path(buf, "ant%d.bmp", is_fhd, RSSI2Ant(rx_status[1].rx_rssi[1]));
-    lv_img_set_src(g_osd_hdzero.ant2[is_fhd], buf);
+    ui_img_set_file(g_osd_hdzero.ant2[is_fhd], buf);
 
     osd_resource_path(buf, "ant%d.bmp", is_fhd, RSSI2Ant(rx_status[1].rx_rssi[0]));
-    lv_img_set_src(g_osd_hdzero.ant3[is_fhd], buf);
+    ui_img_set_file(g_osd_hdzero.ant3[is_fhd], buf);
 
     if (showRXOSD && source_is_hdzero && g_setting.osd.element[OSD_GOGGLE_ANT0].show)
-        lv_obj_clear_flag(g_osd_hdzero.ant0[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.ant0[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.ant0[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (showRXOSD && source_is_hdzero && g_setting.osd.element[OSD_GOGGLE_ANT1].show)
-        lv_obj_clear_flag(g_osd_hdzero.ant1[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.ant1[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.ant1[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (showRXOSD && source_is_hdzero && g_setting.osd.element[OSD_GOGGLE_ANT2].show)
-        lv_obj_clear_flag(g_osd_hdzero.ant2[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.ant2[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.ant2[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (showRXOSD && source_is_hdzero && g_setting.osd.element[OSD_GOGGLE_ANT3].show)
-        lv_obj_clear_flag(g_osd_hdzero.ant3[is_fhd], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(g_osd_hdzero.ant3[is_fhd]);
     else
         lv_obj_add_flag(g_osd_hdzero.ant3[is_fhd], LV_OBJ_FLAG_HIDDEN);
 
     if (g_setting.storage.selftest) {
         snprintf(buf, sizeof(buf), "T:%d-%d", fan_speed.top, g_temperature.top / 10);
-        lv_label_set_text(g_osd_hdzero.osd_tempe[is_fhd][0], buf);
+        ui_label_set_text(g_osd_hdzero.osd_tempe[is_fhd][0], buf);
 #if defined(HDZGOGGLE) || defined(HDZGOGGLE2)
         snprintf(buf, sizeof(buf), "L:%d-%d", fan_speed.left, g_temperature.left / 10);
-        lv_label_set_text(g_osd_hdzero.osd_tempe[is_fhd][1], buf);
+        ui_label_set_text(g_osd_hdzero.osd_tempe[is_fhd][1], buf);
 
         snprintf(buf, sizeof(buf), "R:%d-%d", fan_speed.right, g_temperature.right / 10);
-        lv_label_set_text(g_osd_hdzero.osd_tempe[is_fhd][2], buf);
+        ui_label_set_text(g_osd_hdzero.osd_tempe[is_fhd][2], buf);
 #elif defined(HDZBOXPRO)
 
 #endif
@@ -1100,7 +1101,7 @@ static void embedded_osd_init(uint8_t fhd) {
     lv_obj_set_style_bg_color(g_osd_hdzero.vtx_sent[fhd], lv_color_hex(0x010101), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(g_osd_hdzero.vtx_sent[fhd], LV_OPA_100, 0);
     lv_obj_set_style_radius(g_osd_hdzero.vtx_sent[fhd], 50, 0);
-    lv_obj_set_style_text_color(g_osd_hdzero.vtx_sent[fhd], lv_color_make(0x00, 0xFF, 0x00), 0);
+    ui_obj_set_text_color(g_osd_hdzero.vtx_sent[fhd], lv_color_make(0x00, 0xFF, 0x00));
     lv_obj_align(g_osd_hdzero.vtx_sent[fhd], LV_ALIGN_TOP_MID, 0, fhd ? 90 : 60);
     lv_obj_add_flag(g_osd_hdzero.vtx_sent[fhd], LV_OBJ_FLAG_HIDDEN);
 

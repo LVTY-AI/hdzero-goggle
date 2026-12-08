@@ -14,6 +14,7 @@
 #include "ui/page_playback.h"
 #include "ui/page_storage.h"
 #include "ui/page_wifi.h"
+#include "ui/ui_lv.h"
 #include "ui/ui_porting.h"
 #include "ui/ui_style.h"
 #include "util/sdcard.h"
@@ -209,7 +210,7 @@ void statubar_update(void) {
 
     // display battery voltage
     battery_get_voltage_str(buf);
-    lv_label_set_text(label[STS_BATT], buf);
+    ui_label_set_text(label[STS_BATT], buf);
 
     {
 #define BEEP_INTERVAL 20
@@ -222,13 +223,13 @@ void statubar_update(void) {
 
         const bool low = battery_is_low();
         if (low)
-            lv_img_set_src(img_battery, &img_lowBattery);
+            ui_img_set_data(img_battery, &img_lowBattery);
         else
-            lv_img_set_src(img_battery, &img_bat);
+            ui_img_set_data(img_battery, &img_bat);
         // default both the icon and the voltage text to visible; the gradual
         // rapid/critical stages hide them on alternate phases to blink them
-        lv_obj_clear_flag(img_battery, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_clear_flag(label[STS_BATT], LV_OBJ_FLAG_HIDDEN);
+        ui_obj_show(img_battery);
+        ui_obj_show(label[STS_BATT]);
 
         switch (g_setting.power.warning_type) {
         case SETTING_POWER_WARNING_TYPE_BEEP:
@@ -237,15 +238,15 @@ void statubar_update(void) {
                     beep();
                     beep_gap = 0;
                 }
-                lv_obj_set_style_text_color(label[STS_BATT], lv_color_hex(TEXT_COLOR_DEFAULT), 0);
+                ui_obj_set_text_color(label[STS_BATT], lv_color_hex(TEXT_COLOR_DEFAULT));
             }
             break;
 
         case SETTING_POWER_WARNING_TYPE_VISUAL:
             if (low)
-                lv_obj_set_style_text_color(label[STS_BATT], lv_color_make(255, 0, 0), 0);
+                ui_obj_set_text_color(label[STS_BATT], lv_color_make(255, 0, 0));
             else
-                lv_obj_set_style_text_color(label[STS_BATT], lv_color_hex(TEXT_COLOR_DEFAULT), 0);
+                ui_obj_set_text_color(label[STS_BATT], lv_color_hex(TEXT_COLOR_DEFAULT));
             break;
 
         case SETTING_POWER_WARNING_TYPE_BOTH:
@@ -254,9 +255,9 @@ void statubar_update(void) {
                     beep();
                     beep_gap = 0;
                 }
-                lv_obj_set_style_text_color(label[STS_BATT], lv_color_make(255, 0, 0), 0);
+                ui_obj_set_text_color(label[STS_BATT], lv_color_make(255, 0, 0));
             } else
-                lv_obj_set_style_text_color(label[STS_BATT], lv_color_hex(TEXT_COLOR_DEFAULT), 0);
+                ui_obj_set_text_color(label[STS_BATT], lv_color_hex(TEXT_COLOR_DEFAULT));
             break;
         case SETTING_POWER_WARNING_TYPE_GRADUAL: {
             const battery_warn_level_t lvl = battery_warn_level();
@@ -264,9 +265,9 @@ void statubar_update(void) {
 
             // icon: low-battery from the slow stage onward, normal otherwise
             if (lvl >= BATTERY_WARN_SLOW)
-                lv_img_set_src(img_battery, &img_lowBattery);
+                ui_img_set_data(img_battery, &img_lowBattery);
             else
-                lv_img_set_src(img_battery, &img_bat);
+                ui_img_set_data(img_battery, &img_bat);
 
             // blink the icon at the rapid and critical stages (it was made
             // visible before the switch; hide it on alternate phases)
@@ -276,15 +277,15 @@ void statubar_update(void) {
             // text color: amber (subtle) -> orange (slow) -> red (rapid) ->
             // dark red (critical, below the warning voltage)
             if (lvl == BATTERY_WARN_SUBTLE)
-                lv_obj_set_style_text_color(label[STS_BATT], lv_color_make(255, 191, 0), 0); // amber
+                ui_obj_set_text_color(label[STS_BATT], lv_color_make(255, 191, 0)); // amber
             else if (lvl == BATTERY_WARN_SLOW)
-                lv_obj_set_style_text_color(label[STS_BATT], lv_color_make(255, 128, 0), 0); // orange
+                ui_obj_set_text_color(label[STS_BATT], lv_color_make(255, 128, 0)); // orange
             else if (lvl == BATTERY_WARN_RAPID)
-                lv_obj_set_style_text_color(label[STS_BATT], lv_color_make(255, 0, 0), 0); // red
+                ui_obj_set_text_color(label[STS_BATT], lv_color_make(255, 0, 0)); // red
             else if (lvl == BATTERY_WARN_CRITICAL)
-                lv_obj_set_style_text_color(label[STS_BATT], lv_color_make(220, 0, 0), 0); // dark red
+                ui_obj_set_text_color(label[STS_BATT], lv_color_make(220, 0, 0)); // dark red
             else
-                lv_obj_set_style_text_color(label[STS_BATT], lv_color_hex(TEXT_COLOR_DEFAULT), 0);
+                ui_obj_set_text_color(label[STS_BATT], lv_color_hex(TEXT_COLOR_DEFAULT));
 
             // critical also blinks the voltage text, in sync with the icon
             if (lvl == BATTERY_WARN_CRITICAL && blink_off)
@@ -346,7 +347,7 @@ void statubar_update(void) {
          (auto_protocol_detect_last != g_setting.source.auto_protocol_detect))) {
         memset(buf, 0, sizeof(buf));
         statusbar_format_source(buf, sizeof(buf));
-        lv_label_set_text(label[STS_SOURCE], buf);
+        ui_label_set_text(label[STS_SOURCE], buf);
     }
 
     hdzero_channel_last = g_setting.scan.channel;
@@ -356,13 +357,13 @@ void statubar_update(void) {
     auto_protocol_detect_last = g_setting.source.auto_protocol_detect;
 
     if (page_storage_is_sd_repair_active()) {
-        lv_img_set_src(img_sdc, &img_sdcard);
-        lv_label_set_text(label[STS_SDCARD], _lang("Integrity check"));
+        ui_img_set_data(img_sdc, &img_sdcard);
+        ui_label_set_text(label[STS_SDCARD], _lang("Integrity check"));
     } else if (-1 == g_bootup_sdcard_state) {
         if (g_sdcard_enable) {
             int cnt = get_videofile_cnt();
             float gb = sdcard_free_size() / 1024.0;
-            lv_img_set_src(img_sdc, &img_sdcard);
+            ui_img_set_data(img_sdc, &img_sdcard);
             if (cnt != 0) {
                 if (sdcard_is_full())
                     snprintf(buf, sizeof(buf), "%d %s, %s %s", cnt, _lang("clip(s)"), _lang("SD Card"), _lang("full"));
@@ -375,7 +376,7 @@ void statubar_update(void) {
                     snprintf(buf, sizeof(buf), "%.2fGB %s", gb, _lang("available"));
             }
         } else {
-            lv_img_set_src(img_sdc, &img_noSdcard);
+            ui_img_set_data(img_sdc, &img_noSdcard);
 
             if (sdcard_inserted()) {
                 strcpy(buf, _lang("Unsupported"));
@@ -384,19 +385,19 @@ void statubar_update(void) {
             }
         }
 
-        lv_label_set_text(label[STS_SDCARD], buf);
+        ui_label_set_text(label[STS_SDCARD], buf);
     }
 
     if (g_setting.has_all_features) {
         if (g_setting.elrs.enable) {
             snprintf(buf, sizeof(buf), "ELRS: %s ", _lang("On"));
-            lv_label_set_text(label[STS_ELRS], buf);
+            ui_label_set_text(label[STS_ELRS], buf);
         } else {
             snprintf(buf, sizeof(buf), "ELRS: %s ", _lang("Off"));
-            lv_label_set_text(label[STS_ELRS], buf);
+            ui_label_set_text(label[STS_ELRS], buf);
         }
 
         page_wifi_get_statusbar_text(buf, sizeof(buf));
-        lv_label_set_text(label[STS_WIFI], buf);
+        ui_label_set_text(label[STS_WIFI], buf);
     }
 }
