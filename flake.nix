@@ -21,22 +21,30 @@
       root = ./.;
       exclude = [ "nix" "flake.nix" "flake.lock" ];
     };
+
+    # the app including the jffs2 image with service binaries
+    mkApp = target: pkgs.callPackage ./nix/app.nix {
+      inherit hdzero-goggle-src target;
+      inherit (self.packages.${system}) toolchain;
+    };
   in
   {
     # Packages that can be built via `nix build .#<name>`
     packages.${system} = {
-
-      # the goggle app including the jffs2 image with service binaries
-      goggle-app = pkgs.callPackage ./nix/goggle-app.nix {
-        inherit hdzero-goggle-src;
-        inherit (self.packages.${system}) toolchain;
-      };
+      goggle-app = mkApp "goggle";
+      goggle2-app = mkApp "goggle2";
+      boxpro-app = mkApp "boxpro";
 
       # make the goggle app the default package
       default = self.packages.${system}.goggle-app;
 
       # patched toolchain to make compatible with nix build sandbox
       toolchain = pkgs.callPackage ./nix/toolchain.nix {};
+    };
+
+    # `nix flake check` builds every target
+    checks.${system} = {
+      inherit (self.packages.${system}) goggle-app goggle2-app boxpro-app;
     };
 
     # a dev environment which can be entered via `nix develop .`
