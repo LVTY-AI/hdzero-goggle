@@ -137,7 +137,7 @@ static void test_list_basic(void) {
     CHECK(json && strlen(json) == len);
     char *a = strstr(json, "\"file\":\"hot_hdz_0001.ts\"");
     char *b = strstr(json, "\"file\":\"hdz_0002.mp4\"");
-    CHECK(a && b && a < b);
+    CHECK(a && b && b < a);
     CHECK(strstr(b, "\"hot\":false"));
     CHECK(strstr(b, "\"stars\":[10]"));
     CHECK(strstr(b, "\"has_thumb\":true"));
@@ -151,6 +151,43 @@ static void test_list_basic(void) {
     CHECK(!strstr(json, ".hidden"));
     CHECK(strncmp(json, "{\"storage\":{\"free_bytes\":", 25) == 0);
     CHECK(strstr(json, "\"total_bytes\":"));
+    free(json);
+    cleanup();
+}
+
+static void test_list_order(void) {
+    fresh();
+    /* Newest (highest recorder number) first; hot_ clips mixed in by number;
+     * mtime is ignored for numbered clips (goggle clock is not trustworthy). */
+    touch("hdz_0009.mp4", 1);
+    set_mtime("hdz_0009.mp4", 100);
+    touch("hot_hdz_0010.mp4", 1);
+    set_mtime("hot_hdz_0010.mp4", 50);
+    touch("hdz_0011-Race.mp4", 1);
+    set_mtime("hdz_0011-Race.mp4", 10);
+    touch("hot_hdz_0008.ts", 1);
+    touch("hdz_0100.mp4", 1);
+    set_mtime("hdz_0100.mp4", 1);
+    /* Unnumbered: after numbered ones, newest mtime first. */
+    touch("clip_a.mp4", 1);
+    set_mtime("clip_a.mp4", 300);
+    touch("clip_b.mp4", 1);
+    set_mtime("clip_b.mp4", 400);
+    rec_current_t cur = none();
+    char *json = NULL;
+    size_t len = 0;
+    CHECK(rec_list_json(g_dir, &cur, &json, &len) == REC_OK);
+    const char *want[] = {"hdz_0100.mp4", "hdz_0011-Race.mp4", "hot_hdz_0010.mp4", "hdz_0009.mp4",
+                          "hot_hdz_0008.ts", "clip_b.mp4", "clip_a.mp4"};
+    const char *prev = json;
+    for (size_t i = 0; i < sizeof want / sizeof *want; i++) {
+        char key[128];
+        snprintf(key, sizeof key, "\"file\":\"%s\"", want[i]);
+        const char *at = strstr(json, key);
+        if (!at || at < prev) fprintf(stderr, "order: %s misplaced\n", want[i]);
+        CHECK(at && at >= prev);
+        prev = at;
+    }
     free(json);
     cleanup();
 }
@@ -442,6 +479,7 @@ int main(void) {
     test_name_valid();
     test_parse_stars();
     test_list_basic();
+    test_list_order();
     test_list_symlink_skipped();
     test_list_no_dir();
     test_list_missing_subdir_on_mount();

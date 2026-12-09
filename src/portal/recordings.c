@@ -182,13 +182,29 @@ typedef struct {
     char name[REC_NAME_MAX];
     uint64_t size;
     int64_t mtime;
+    long long seq;
 } entry_t;
 
+/* Recorder sequence number: first digit run after an optional hot_ prefix
+ * (hdz_0012-Race.mp4 -> 12). -1 when the name has none. */
+static long long entry_seq(const char *name) {
+    if (has_hot_prefix(name)) name += strlen(REC_HOT_PREFIX);
+    while (*name && (*name < '0' || *name > '9')) name++;
+    if (!*name) return -1;
+    long long v = 0;
+    for (; *name >= '0' && *name <= '9'; name++) {
+        if (v < 1000000000000LL) v = v * 10 + (*name - '0');
+    }
+    return v;
+}
+
+/* Newest first. The recorder number gives creation order even when the goggle
+ * clock is wrong, so it wins over mtime; hot_ clips are not pinned. */
 static int entry_cmp(const void *a, const void *b) {
     const entry_t *x = a, *y = b;
-    bool hx = has_hot_prefix(x->name), hy = has_hot_prefix(y->name);
-    if (hx != hy) return hx ? -1 : 1;
-    return strcmp(x->name, y->name);
+    if (x->seq != y->seq) return x->seq > y->seq ? -1 : 1;
+    if (x->mtime != y->mtime) return x->mtime > y->mtime ? -1 : 1;
+    return strcmp(y->name, x->name);
 }
 
 typedef struct {
@@ -270,6 +286,7 @@ rec_status_t rec_list_json(const char *dir, const rec_current_t *cur, char **jso
         strcpy(v[n].name, e->d_name);
         v[n].size = (uint64_t)st.st_size;
         v[n].mtime = (int64_t)st.st_mtim.tv_sec;
+        v[n].seq = entry_seq(e->d_name);
         n++;
     }
     if (d) closedir(d);
