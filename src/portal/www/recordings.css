@@ -1,0 +1,383 @@
+/* Palette: #36558F selection · #E50415 rec/delete · #40376E tile border · #48233C bars */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: #2a1417;
+  color: #ddd;
+  font: 16px/1.4 -apple-system, system-ui, sans-serif;
+}
+
+body {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 12px 24px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 14px 0 6px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+#stor {
+  color: #999;
+  font-size: 14px;
+}
+
+#bar {
+  height: 4px;
+  background: #222;
+  border-radius: 2px;
+  margin-bottom: 10px;
+}
+
+#bar i {
+  display: block;
+  height: 100%;
+  background: #4a9;
+  border-radius: 2px;
+}
+
+#msg {
+  padding: 8px 0;
+  color: #e8a;
+}
+
+#msg:empty {
+  display: none;
+}
+
+.empty {
+  color: #999;
+  font-size: 14px;
+}
+
+button,
+a.btn {
+  font: inherit;
+  font-size: 14px;
+  color: #ddd;
+  background: #222;
+  border: 1px solid #444;
+  border-radius: 6px;
+  padding: 6px 12px;
+  min-height: 36px;
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+form {
+  padding: 40px 0;
+  text-align: center;
+}
+
+input {
+  font: inherit;
+  font-size: 20px;
+  width: 9em;
+  padding: 8px;
+  text-align: center;
+  color: #ddd;
+  background: #111;
+  border: 1px solid #444;
+  border-radius: 6px;
+}
+
+/* ---- grid --------------------------------------------------------------- */
+
+.container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.recording {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border: 1px solid #40376E;
+  border-radius: 0.66rem;
+  overflow: hidden;
+  background: #1a0c0e;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.recording.selected {
+  border: 2px solid #36558F;
+}
+
+.thumbnail {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+}
+
+.topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 2.5rem;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+}
+
+.indicator {
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.35rem;
+  border-radius: 0.875rem;
+  font-size: 0.9rem;
+  font-weight: bold;
+  line-height: 1.75rem;
+  text-align: center;
+}
+
+.indicator.hot {
+  background: rgb(204 102 0 / 0.6);
+  color: #fff;
+  font-size: 1.1rem;
+}
+
+.indicator.star {
+  background: rgb(127 255 0 / 0.5);
+  color: #000;
+}
+
+.indicator.rec {
+  background: #E50415;
+  color: #fff;
+  font-size: 0.75rem;
+}
+
+.more-menu {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  min-height: 0;
+  padding: 0;
+  justify-content: center;
+  border: 0;
+  border-radius: 0 0 0 0.66rem;
+  background: rgb(0 0 0 / 35%);
+  color: #fff;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.play {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 30%);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: bold;
+  text-align: center;
+}
+
+.play span {
+  padding: 0.5rem 0.9rem;
+  border-radius: 2rem;
+  background: rgb(54 85 143 / 85%);
+}
+
+.play.icon span {
+  width: 3rem;
+  height: 3rem;
+  padding: 0 0 0 0.2rem;
+  font-size: 1.4rem;
+  line-height: 3rem;
+}
+
+.recording.selected .play {
+  display: flex;
+}
+
+.bottombar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0.2rem 0.4rem;
+  background: rgb(72 35 60 / 60%);
+}
+
+.bottombar .name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.85rem;
+}
+
+.bottombar .meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #ccc;
+  font-size: 0.75rem;
+}
+
+/* ---- actions sheet ------------------------------------------------------ */
+
+#sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgb(0 0 0 / 50%);
+  animation: fade 0.15s ease-out;
+}
+
+#sheet[hidden] {
+  display: none;
+}
+
+#sheet .panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  border-radius: 0.66rem 0.66rem 0 0;
+  background: #48233C;
+  animation: up 0.2s ease-out;
+}
+
+#sheet .title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #ccc;
+  font-size: 0.9rem;
+  padding-bottom: 0.25rem;
+}
+
+#sheet .panel button,
+#sheet .panel a.btn {
+  justify-content: center;
+  min-height: 48px;
+  font-size: 1rem;
+  background: rgb(0 0 0 / 25%);
+  border-color: #40376E;
+}
+
+#sheet .panel .del {
+  color: #ff5a66;
+  border-color: #E50415;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+@keyframes up {
+  from { transform: translateY(100%); }
+}
+
+/* ---- player ------------------------------------------------------------- */
+
+#player {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+
+#player[hidden] {
+  display: none;
+}
+
+#player .top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: calc(0.25rem + env(safe-area-inset-top)) 0.5rem 0.25rem 0.75rem;
+  background: #48233C;
+}
+
+#player .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#player .close {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 1.3rem;
+}
+
+#player video {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  object-fit: contain;
+  background: #000;
+}
+
+#player .fallback {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+#stars {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+}
+
+#stars:empty {
+  display: none;
+}
+
+#stars button {
+  flex: none;
+  border-color: #36558F;
+}
+
+#player .badge {
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.6rem;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 0.8rem;
+}

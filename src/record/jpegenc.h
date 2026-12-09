@@ -46,6 +46,11 @@ typedef struct JpegEncIO
 
 int jpegenc_encodeFrame(VIDEO_FRAME_INFO_S* frame, JpegEncConfig_t* config, CB_onJpegFrame cbOnFrame, void* context);
 int jpegenc_takePicture(JpegEncIO_t* io, JpegEncConfig_t* config, int32_t s32Millisec);
+/* True while a picture thread started by jpegenc_takePicture() is running.
+ * Its VI virtual channel is picked by a first-free search that is not
+ * serialized with vi2venc's, so callers must not create VI channels
+ * meanwhile. */
+bool jpegenc_busy(void);
 
 #ifdef __cplusplus
 }

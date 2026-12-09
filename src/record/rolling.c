@@ -205,5 +205,12 @@ int rolling_delete_clip(const char *packPath, const char *name) {
         unlink(path);
     }
 
+    /* DVR preview sidecar, named <base>.preview like the thumbnail. */
+    if (dot != NULL &&
+        snprintf(path, sizeof(path), "%s%.*s.preview",
+                 packPath, (int)(dot - name), name) < (int)sizeof(path)) {
+        unlink(path);
+    }
+
     return 0;
 }

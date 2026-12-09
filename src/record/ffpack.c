@@ -70,6 +70,11 @@ FFPack_t* ffpack_open(CB_onData cbOnData, void* context)
 
 FFPack_t* ffpack_openFile(char* sName, void* context)
 {
+    return ffpack_openFileFormat(sName, NULL, context);
+}
+
+FFPack_t* ffpack_openFileFormat(char* sName, const char* formatName, void* context)
+{
     FFPack_t* ff = (FFPack_t*)malloc(sizeof(FFPack_t));
     if(ff == NULL)
     {
@@ -78,7 +83,7 @@ FFPack_t* ffpack_openFile(char* sName, void* context)
 
     memset(ff, 0, sizeof(FFPack_t));
 
-    int nRet = avformat_alloc_output_context2(&ff->ofmtContext, NULL, NULL, sName);
+    int nRet = avformat_alloc_output_context2(&ff->ofmtContext, NULL, formatName, sName);
     //int nRet = avformat_alloc_output_context2(&ff->ofmtContext, NULL, "mp4", NULL);
     //int nRet = avformat_alloc_output_context2(&ff->ofmtContext, av_guess_format("mp4", NULL, "video/mp4"), NULL, NULL);
 	if(nRet < 0)
@@ -333,11 +338,22 @@ void ffpack_dumpTimebase(FFPack_t* ff)
 
 int ffpack_start(FFPack_t* ff)
 {
+    return ffpack_startWithOptions(ff, NULL);
+}
+
+int ffpack_startWithOptions(FFPack_t* ff, const char* movflags)
+{
     int ret = 0;
+    AVDictionary* opts = NULL;
 
     //ffpack_dumpTimebase(ff);
 
-    ret = avformat_write_header(ff->ofmtContext, NULL);
+    if (movflags != NULL)
+    {
+        av_dict_set(&opts, "movflags", movflags, 0);
+    }
+    ret = avformat_write_header(ff->ofmtContext, opts ? &opts : NULL);
+    av_dict_free(&opts);
     if (ret < 0)
     {
         ff_printerr("failed: ", ret);

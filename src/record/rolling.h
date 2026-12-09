@@ -36,7 +36,7 @@ int rolling_scan(const char *packPath, const char *keepName,
                  RollingCandidate_t *out, int max);
 
 /* Removes one clip plus the files the recorder keeps beside it (the .jpg
- * thumbnail and the .star.txt in-flight marker). Returns 0 when the clip itself
+ * thumbnail, the .preview sidecar and the .star.txt in-flight marker). Returns 0 when the clip itself
  * was removed. Re-checks rolling_is_candidate() so a caller mistake cannot
  * delete a favourite or a foreign file. */
 int rolling_delete_clip(const char *packPath, const char *name);

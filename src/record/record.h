@@ -9,6 +9,7 @@ extern "C" {
 #include "ai2ao.h"
 #include "ffpack.h"
 #include "disk.h"
+#include "preview.h"
 #include "record_definitions.h"
 
 typedef enum
@@ -105,7 +106,12 @@ typedef struct
     uint32_t nbFramesLive;
     uint64_t ptsBaseLive;
     VencSpspps_t spspps;
+
+    preview_t *preview; /* NULL = run without previews */
 } RecordContext_t;
+
+/* preview_ffpack.c: fragmented-MP4 muxer ops for the preview writer. */
+extern const preview_ops_t preview_ffpack_ops;
 
 #ifdef __cplusplus
 }

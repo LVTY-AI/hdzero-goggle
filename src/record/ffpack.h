@@ -62,12 +62,18 @@ typedef struct tagFFPackCloseResult
 } FFPackCloseResult_t;
 
 FFPack_t* ffpack_openFile(char* sName, void* context);
+/* As ffpack_openFile, with the container named (e.g. "mp4") instead of guessed
+ * from the file extension. formatName NULL = guess. */
+FFPack_t* ffpack_openFileFormat(char* sName, const char* formatName, void* context);
 FFPack_t* ffpack_open(CB_onData fnOnData, void* context);
 int  ffpack_newProgram(FFPack_t* ff, char* sName);
 int  ffpack_newVideoStream(FFPack_t* ff, uint16_t programId, FFStreamParameters_t* param);
 int  ffpack_newAudioStream(FFPack_t* ff, uint16_t programId, FFStreamParameters_t* param);
 int  ffpack_newDataStream (FFPack_t* ff, uint16_t programId, FFStreamParameters_t* param);
 int  ffpack_start(FFPack_t* ff);
+/* As ffpack_start, passing movflags (e.g. "frag_keyframe+empty_moov") to the
+ * muxer. movflags NULL = ffpack_start. */
+int  ffpack_startWithOptions(FFPack_t* ff, const char* movflags);
 int  ffpack_input(FFPack_t* ff, int streamIndex, uint8_t* frameData, int frameLen, bool keyFrame, uint64_t pts);
 FFPackCloseResult_t ffpack_close(FFPack_t* ff);
 int  ffpack_inputStream(FFPack_t* ff, int streamIndex, void* stream, void* pkt);

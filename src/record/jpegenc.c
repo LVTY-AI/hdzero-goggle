@@ -11,6 +11,7 @@
 #include <unistd.h>
 #include <time.h>
 #include <pthread.h>
+#include <stdatomic.h>
 
 #include <mpi_vi.h>
 #include "jpegenc.h"
@@ -30,6 +31,14 @@ typedef struct
     int32_t      s32Timeout;    //milliseconds
     JpegEncConfig_t config;
 } JpegEnc_t;
+
+/* Picture threads started by jpegenc_takePicture() and not yet finished. */
+static atomic_int jpegenc_inFlight;
+
+bool jpegenc_busy(void)
+{
+    return atomic_load(&jpegenc_inFlight) > 0;
+}
 
 void jpegenc_init(JpegEnc_t* jenc)
 {
@@ -682,6 +691,7 @@ failed:
     jpegenc_free(jenc);
 
     LOGD("jpeg thread done: %x", ret);
+    atomic_fetch_sub(&jpegenc_inFlight, 1);
 
     return NULL;
 }
@@ -705,5 +715,14 @@ int jpegenc_takePicture(JpegEncIO_t* io, JpegEncConfig_t* config, int32_t s32Mil
     memcpy(&jenc->config, config, sizeof(JpegEncConfig_t));
     jenc->s32Timeout = s32Millisec;
 
-    return pthread_create(&jenc->threadId, NULL, jpegenc_frameProc, jenc);
+    // Counted before the thread exists so jpegenc_busy() covers its VI channel
+    // allocation; the thread uncounts itself on every exit path.
+    atomic_fetch_add(&jpegenc_inFlight, 1);
+    int ret = pthread_create(&jenc->threadId, NULL, jpegenc_frameProc, jenc);
+    if( ret != 0 ) {
+        atomic_fetch_sub(&jpegenc_inFlight, 1);
+        LOGE("create jpeg thread failed: %d", ret);
+        jpegenc_free(jenc);
+    }
+    return ret;
 }

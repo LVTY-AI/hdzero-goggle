@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HDZero Live</title>
+<style>
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+video { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+#status { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center;
+  padding: 16px; box-sizing: border-box; text-align: center; color: #ddd;
+  font: 18px/1.4 -apple-system, system-ui, sans-serif; pointer-events: none; }
+#status.hidden { display: none; }
+</style>
+</head>
+<body>
+<video id="v" muted autoplay playsinline></video>
+<div id="status">Waiting for video…</div>
+<script>
+(function () {
+  'use strict';
+  var video = document.getElementById('v');
+  var statusEl = document.getElementById('status');
+  var MS = window.ManagedMediaSource || window.MediaSource;
+  var STALL_MS = 5000, RETRY_MS = 1000, TICK_MS = 500;
+
+  function setStatus(text) {
+    statusEl.textContent = text || '';
+    statusEl.className = text ? '' : 'hidden';
+  }
+
+  if (!MS) { setStatus("This phone can't play the live feed."); return; }
+  if (window.ManagedMediaSource) { video.disableRemotePlayback = true; }
+  // Native controls only where fullscreen works. Android's captive-portal
+  // WebView has no fullscreen, and there the controls just flicker on seeks.
+  if (document.fullscreenEnabled || document.webkitFullscreenEnabled) video.controls = true;
+
+  function tryPlay() {
+    var p;
+    try { p = video.play(); } catch (e) { return; }
+    if (p && p.catch) p.catch(function (e) {
+      if (e && e.name === 'NotAllowedError') setStatus('Tap to play');
+    });
+  }
+
+  var session = null;   // current connection state
+  var retryTimer = null;
+
+  function teardown(s) {
+    if (!s || s.dead) return;
+    s.dead = true;
+    clearInterval(s.tick);
+    clearTimeout(s.stall);
+    try { s.abort.abort(); } catch (e) {}
+    try { if (s.reader) s.reader.cancel(); } catch (e) {}
+    try { if (s.ms.readyState === 'open') s.ms.endOfStream(); } catch (e) {}
+    try { URL.revokeObjectURL(s.url); } catch (e) {}
+  }
+
+  function fail(s) {
+    if (s.dead) return;
+    teardown(s);
+    setStatus('Waiting for video…');
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(connect, RETRY_MS);
+  }
+
+  function connect() {
+    var s = { dead: false, queue: [], sb: null, reader: null, abort: new AbortController(),
+              ms: null, url: null, tick: 0, stall: 0, done: false };
+    session = s;
+
+    function kick() {
+      clearTimeout(s.stall);
+      s.stall = setTimeout(function () { fail(s); }, STALL_MS);
+    }
+    kick();
+
+    fetch('/live', { cache: 'no-store', signal: s.abort.signal }).then(function (res) {
+      if (s.dead) return;
+      var codec = res.headers.get('X-Codec');
+      var type = 'video/mp4; codecs="' + codec + '"';
+      if (!res.ok || !res.body) throw new Error('bad response');
+      if (!codec || !MS.isTypeSupported(type)) {
+        teardown(s);
+        setStatus("This phone can't play the live feed.");
+        s.fatal = true;
+        return;
+      }
+      s.reader = res.body.getReader();
+      s.ms = new MS();
+      s.url = URL.createObjectURL(s.ms);
+      s.ms.addEventListener('sourceopen', function onopen() {
+        s.ms.removeEventListener('sourceopen', onopen);
+        if (s.dead) return;
+        try {
+          s.sb = s.ms.addSourceBuffer(type);
+        } catch (e) { fail(s); return; }
+        s.sb.addEventListener('updateend', pump);
+        s.sb.addEventListener('error', function () { fail(s); });
+        s.tick = setInterval(maintain, TICK_MS);
+        read();
+      });
+      video.src = s.url;
+      tryPlay();
+    }).catch(function () { fail(s); });
+
+    function read() {
+      s.reader.read().then(function (r) {
+        if (s.dead) return;
+        if (r.done) { fail(s); return; }
+        if (r.value && r.value.length) { kick(); s.queue.push(r.value); pump(); }
+        read();
+      }).catch(function () { fail(s); });
+    }
+
+    function pump() {
+      if (s.dead || !s.sb || s.sb.updating || !s.queue.length) return;
+      try { s.sb.appendBuffer(s.queue.shift()); }
+      catch (e) { fail(s); }
+    }
+
+    function maintain() {
+      if (s.dead || !s.sb || s.sb.updating) return;
+      var b = video.buffered;
+      if (!b.length) return;
+      var end = b.end(b.length - 1);
+      if (end - video.currentTime > 1.0) video.currentTime = Math.max(b.start(b.length - 1), end - 0.2);
+      var start = b.start(0), cut = video.currentTime - 10;
+      if (cut > start) {
+        try { s.sb.remove(start, cut); } catch (e) {}
+      }
+    }
+  }
+
+  video.addEventListener('playing', function () {
+    if (session && !session.dead) setStatus('');
+  });
+  video.addEventListener('canplay', function () {
+    if (session && !session.dead && video.paused) tryPlay();
+  });
+  document.addEventListener('click', function () { if (video.paused) tryPlay(); });
+  document.addEventListener('touchend', function () { if (video.paused) tryPlay(); });
+  video.addEventListener('error', function () { if (session) fail(session); });
+
+  connect();
+})();
+</script>
+</body>
+</html>

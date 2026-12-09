@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recordings</title>
+<link rel="stylesheet" href="/recordings.css">
+</head>
+<body>
+<header><h1>Recordings</h1><span id="stor"></span></header>
+<div id="bar" hidden><i></i></div>
+<div id="msg"></div>
+<div id="main"></div>
+<div id="player" hidden></div>
+<div id="sheet" hidden><div class="panel"></div></div>
+<script>
+(function () {
+  'use strict';
+  var main = document.getElementById('main'), msg = document.getElementById('msg');
+  var stor = document.getElementById('stor'), bar = document.getElementById('bar');
+  var sheet = document.getElementById('sheet'), panel = sheet.firstChild;
+  var player = document.getElementById('player');
+
+  // Sheet and player each push one history entry while open, so the phone's
+  // back button closes them instead of leaving the page. layer is the close
+  // function of the overlay owning that entry.
+  var layer = null;
+  function pushLayer(close) {
+    if (!layer) history.pushState({ layer: 1 }, '');
+    layer = close;
+  }
+  function dropLayer() {   // closed from the page: drop its entry, once
+    if (layer) { layer = null; history.back(); }
+  }
+  window.addEventListener('popstate', function () {
+    var f = layer;
+    layer = null;
+    if (f) f();
+  });
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function btn(label, fn, cls) {
+    var b = el('button', cls, label);
+    b.type = 'button';
+    b.onclick = fn;
+    return b;
+  }
+  function url(f) { return '/api/recordings/' + encodeURIComponent(f); }
+  function link(label, href, dl) {
+    var a = el('a', 'btn', label);
+    a.href = href;
+    if (dl) a.download = '';
+    return a;
+  }
+  function say(t) { msg.textContent = t || ''; }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function size(b) {
+    return b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB';
+  }
+  function when(t) {
+    var d = new Date(t * 1000);
+    if (d.getFullYear() < 2020) return '';
+    return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function mmss(s) { return Math.floor(s / 60) + ':' + pad(s % 60); }
+
+  function api(path, method, body) {
+    var o = { method: method || 'GET' };
+    if (o.method !== 'GET') {
+      o.headers = { 'X-HDZ': '1' };
+      if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+    }
+    return fetch(path, o).then(function (r) {
+      if (r.status === 401) { showPin(); throw new Error('auth'); }
+      return r;
+    });
+  }
+
+  function showPin(note) {
+    stor.textContent = ''; bar.hidden = true;
+    say(note || '');
+    main.textContent = '';
+    var f = el('form');
+    var i = el('input');
+    i.type = 'password'; i.setAttribute('inputmode', 'numeric'); i.setAttribute('autocomplete', 'one-time-code');
+    i.setAttribute('placeholder', 'PIN'); i.setAttribute('aria-label', 'PIN');
+    var b = el('button', '', 'Unlock');
+    b.type = 'submit';
+    f.appendChild(i); f.appendChild(document.createTextNode(' ')); f.appendChild(b);
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      fetch('/api/auth', { method: 'POST', headers: { 'X-HDZ': '1', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: i.value }) }).then(function (r) {
+        if (r.status === 200) { say(''); load(); }
+        else if (r.status === 429) {
+          showPin('Too many tries — wait ' + (r.headers.get('Retry-After') || '60') + ' s');
+        } else { showPin('Wrong PIN'); }
+      }).catch(function () { say('Connection problem'); });
+    };
+    main.appendChild(f);
+    i.focus();
+  }
+
+  function mutate(p, method, body) {
+    api(p, method, body).then(function (r) {
+      if (r.ok) { say(''); closeSheet(); select(null); load(); return; }
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.status === 409 && j.error === 'exists') say('A clip with that name already exists');
+        else if (r.status === 409 && j.error === 'recording') say('That clip is still recording');
+        else say('Failed (' + r.status + ')');
+      });
+    }).catch(function (e) { if (e.message !== 'auth') say('Connection problem'); });
+  }
+
+  var sel = null;   // selected tile element
+  function select(t) {
+    if (sel) sel.classList.remove('selected');
+    sel = t;
+    if (t) t.classList.add('selected');
+  }
+
+  // Second tap: live view, download (.ts can't play in browsers) or player.
+  function activate(c) {
+    if (c.recording) { location.href = '/'; return; }
+    if (!c.preview && String(c.ext).toLowerCase() === 'ts') { location.href = url(c.file) + '?download=1'; return; }
+    openPlayer(c);
+  }
+
+  // Only hides: emptying the panel here would detach a link mid-click.
+  function hideSheet() { sheet.hidden = true; }
+  function closeSheet() { if (!sheet.hidden) { hideSheet(); dropLayer(); } }
+
+  function openSheet(c) {
+    var f = c.file;
+    panel.textContent = '';
+    panel.appendChild(el('div', 'title', f));
+    function add(b) { var o = b.onclick; b.onclick = function (e) { closeSheet(); if (o) o(e); }; panel.appendChild(b); }
+    if (c.recording) {
+      var lv = link('Watch live', '/');
+      lv.onclick = function (e) { e.preventDefault(); hideSheet(); layer = null; location.replace('/'); };
+      panel.appendChild(lv);
+    }
+    else {
+      add(link('Download', url(f) + '?download=1', true));
+      add(btn(c.hot ? 'Unmark hot' : 'Mark hot', function () {
+        if (c.hot && !confirm('Unmark ' + f + '? Unmarked clips can be deleted automatically when the card fills.')) return;
+        mutate(url(f) + '/hot', 'POST', { hot: !c.hot });
+      }));
+      add(btn('Delete', function () {
+        if (confirm('Delete ' + f + '?')) mutate(url(f), 'DELETE');
+      }, 'del'));
+    }
+    sheet.hidden = false;
+    pushLayer(hideSheet);
+  }
+  var menu = openSheet;
+
+  // Full-screen player.
+  function closePlayer() {
+    var v = player.querySelector('video');
+    if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+    player.textContent = '';
+    player.hidden = true;
+  }
+
+  function hidePlayer() { closePlayer(); dropLayer(); }
+
+  function openPlayer(c) {
+    closePlayer();
+    var top = el('div', 'top');
+    top.appendChild(el('div', 'name', c.file));
+    var badge = c.preview ? el('div', 'badge', 'Preview') : null;
+    if (badge) top.appendChild(badge);
+    var x = btn('\u2715', hidePlayer, 'close');
+    x.setAttribute('aria-label', 'Close');
+    top.appendChild(x);
+    player.appendChild(top);
+    var v = el('video');
+    v.controls = true; v.setAttribute('playsinline', ''); v.autoplay = true;
+    var failed = false;
+    function fail() {
+      if (failed) return;   // error and loadedmetadata can both fire
+      failed = true;
+      v.onerror = v.onloadedmetadata = null;
+      v.pause(); v.removeAttribute('src'); v.load();   // stop the download
+      v.remove(); s.remove();
+      if (badge) badge.remove();
+      var fb = el('div', 'fallback');
+      fb.appendChild(el('div', '', "This browser can't play this clip \u2014 download it instead"));
+      fb.appendChild(link('Download', url(c.file) + '?download=1', true));
+      player.appendChild(fb);
+    }
+    v.onerror = fail;
+    // Unsupported codec (HEVC on Chromium) loads metadata but has no picture.
+    v.onloadedmetadata = function () { if (v.videoWidth === 0) fail(); };
+    v.src = url(c.file) + (c.preview ? '/preview' : '');
+    player.appendChild(v);
+    var s = el('div'); s.id = 'stars';
+    (c.stars || []).forEach(function (t) {
+      s.appendChild(btn('\u2605 ' + mmss(t), function () {
+        v.currentTime = t;
+        var pp = v.play();
+        if (pp) pp.catch(function () {});   // interrupted by close
+      }));
+    });
+    player.appendChild(s);
+    player.hidden = false;
+    pushLayer(closePlayer);
+  }
+
+  player.onclick = function (e) { e.stopPropagation(); };
+
+  sheet.onclick = function (e) { e.stopPropagation(); if (e.target === sheet) closeSheet(); };
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return;
+    if (!sheet.hidden) closeSheet(); else if (!player.hidden) hidePlayer();
+  });
+
+  function tile(c) {
+    var f = c.file, isTs = String(c.ext).toLowerCase() === 'ts';
+    var t = el('div', 'recording');
+    t.dataset.file = f;
+    var th = el('div', 'thumbnail');
+    if (c.has_thumb) th.style.backgroundImage = 'url("' + url(f) + '/thumb")';
+    t.appendChild(th);
+    var top = el('div', 'topbar');
+    if (c.recording) top.appendChild(el('div', 'indicator rec', 'REC'));
+    if (c.hot) top.appendChild(el('div', 'indicator hot', '\u2668'));
+    if (c.stars && c.stars.length) top.appendChild(el('div', 'indicator star', '\u2605' + c.stars.length));
+    t.appendChild(top);
+    var bot = el('div', 'bottombar');
+    bot.appendChild(el('div', 'name', f));
+    var m = size(c.size), w = when(c.mtime);
+    if (w) m += ' \u00b7 ' + w;
+    bot.appendChild(el('div', 'meta', m));
+    t.appendChild(bot);
+    var dl = isTs && !c.preview;
+    var pl = el('div', 'play' + (c.recording || dl ? '' : ' icon'));
+    pl.appendChild(el('span', '', c.recording ? 'Watch live' : dl ? 'Download to play' : '\u25b6'));
+    t.appendChild(pl);
+    var mb = btn('\u22ee', function (e) { e.stopPropagation(); menu(c); }, 'more-menu');
+    mb.setAttribute('aria-label', 'Actions for ' + f);
+    t.appendChild(mb);
+    t.onclick = function (e) {
+      e.stopPropagation();
+      if (sel === t) activate(c); else select(t);
+    };
+    return t;
+  }
+
+  function render(j) {
+    var s = j.storage || {};
+    if (s.total_bytes) {
+      var used = s.total_bytes - s.free_bytes;
+      stor.textContent = (used / 1e9).toFixed(1) + '/' + (s.total_bytes / 1e9).toFixed(1) + ' GB';
+      bar.hidden = false;
+      bar.firstChild.style.width = Math.min(100, Math.max(0, used * 100 / s.total_bytes)) + '%';
+    }
+    sel = null;
+    main.textContent = '';
+    var list = j.recordings || [];
+    if (!list.length) { main.appendChild(el('div', 'empty', 'No recordings')); return; }
+    var g = el('div', 'container'); g.id = 'grid';
+    list.forEach(function (c) { g.appendChild(tile(c)); });
+    main.appendChild(g);
+  }
+
+  document.addEventListener('click', function () { select(null); });
+
+  function load() {
+    api('/api/recordings').then(function (r) {
+      if (r.status === 503) { main.textContent = ''; say('No SD card'); return; }
+      if (r.status === 429) {
+        showPin('Too many tries — wait ' + (r.headers.get('Retry-After') || '60') + ' s'); return;
+      }
+      if (!r.ok) { say('Failed (' + r.status + ')'); return; }
+      return r.json().then(function (j) { say(''); render(j); });
+    }).catch(function (e) { if (e.message !== 'auth') say('Connection problem'); });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

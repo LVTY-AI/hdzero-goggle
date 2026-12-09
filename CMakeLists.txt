@@ -107,7 +107,7 @@ endif()
 # These GLOBs are resolved at configure time, so a build tree configured
 # before a source file was added will not see it (undefined references at
 # link). Touching this file forces existing trees to re-run cmake on the
-# next make. (Last touched for: src/record/rolling.c)
+# next make. (Last touched for: src/record/preview_ffpack.c)
 file(GLOB SRC_FILES_CORE   "src/core/*.c" "src/core/*.h")
 file(GLOB SRC_FILES_DRIVER "src/driver/*.c" "src/driver/*.h")
 file(GLOB SRC_FILES_FONTS  "src/fonts/*.c" "src/fonts/*.h")
@@ -282,6 +282,61 @@ if(NOT EMULATOR_BUILD)
 		minIni
 	)
 
+	# portal application (captive portal + live viewer for WiFi AP mode)
+	add_custom_command(
+		OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/portal_page.c
+		COMMAND ${CMAKE_COMMAND}
+			-DIN=${CMAKE_CURRENT_SOURCE_DIR}/src/portal/www/index.html
+			-DOUT=${CMAKE_CURRENT_BINARY_DIR}/portal_page.c
+			-DNAME=portal_page_html
+			-P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake
+		DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/portal/www/index.html
+		        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake
+		COMMENT "Embedding portal viewer page"
+	)
+	add_custom_command(
+		OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/portal_gallery.c
+		COMMAND ${CMAKE_COMMAND}
+			-DIN=${CMAKE_CURRENT_SOURCE_DIR}/src/portal/www/recordings.html
+			-DOUT=${CMAKE_CURRENT_BINARY_DIR}/portal_gallery.c
+			-DNAME=portal_gallery_html
+			-P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake
+		DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/portal/www/recordings.html
+		        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake
+		COMMENT "Embedding portal recordings gallery page"
+	)
+	add_custom_command(
+		OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/portal_gallery_css.c
+		COMMAND ${CMAKE_COMMAND}
+			-DIN=${CMAKE_CURRENT_SOURCE_DIR}/src/portal/www/recordings.css
+			-DOUT=${CMAKE_CURRENT_BINARY_DIR}/portal_gallery_css.c
+			-DNAME=portal_gallery_css
+			-P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake
+		DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/portal/www/recordings.css
+		        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake
+		COMMENT "Embedding portal recordings gallery stylesheet"
+	)
+	file(GLOB SRC_FILES_PORTAL "src/portal/*.c" "src/portal/*.cpp")
+	add_executable(portal
+		${SRC_FILES_PORTAL}
+		${CMAKE_CURRENT_BINARY_DIR}/portal_page.c
+		${CMAKE_CURRENT_BINARY_DIR}/portal_gallery.c
+		${CMAKE_CURRENT_BINARY_DIR}/portal_gallery_css.c
+	)
+	target_include_directories(portal PRIVATE
+		src/portal
+	)
+	set_target_properties(portal PROPERTIES
+		COMPILE_FLAGS ${RTSPLIVE_BUILD_FLAGS}
+		LINK_FLAGS ${RTSPLIVE_BUILD_FLAGS}
+	)
+	target_link_libraries(portal PRIVATE
+		${STANDARD_LIBRARIES}
+
+		live
+		minIni
+	)
+
 	# image build
 	add_custom_target(MKAPP ALL
 		COMMAND rsync -r ${PROJECT_SOURCE_DIR}/mkapp ${CMAKE_CURRENT_BINARY_DIR}/
@@ -293,11 +348,13 @@ if(NOT EMULATOR_BUILD)
 		COMMAND cp ${PROJECT_NAME} ${CMAKE_CURRENT_BINARY_DIR}/out/
 		COMMAND cp record ${CMAKE_CURRENT_BINARY_DIR}/out/
 		COMMAND cp rtspLive ${CMAKE_CURRENT_BINARY_DIR}/out/
+		COMMAND cp portal ${CMAKE_CURRENT_BINARY_DIR}/out/
 		COMMAND cp ${PROJECT_NAME} ${OS_APP_PATH}
 		COMMAND cp record ${RECORD_APP_PATH}
 		COMMAND cp rtspLive ${RECORD_APP_PATH}
+		COMMAND cp portal ${RECORD_APP_PATH}
 		COMMAND cd ${CMAKE_CURRENT_BINARY_DIR} && ./mkapp/mkapp_ota.sh
-		DEPENDS MKAPP ${PROJECT_NAME} record rtspLive
+		DEPENDS MKAPP ${PROJECT_NAME} record rtspLive portal
 	)
 	add_custom_target(${PROJECT_NAME}-OTA ALL
 		DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/out/${PROJECT_NAME}
