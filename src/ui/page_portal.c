@@ -11,6 +11,7 @@
 #include "core/settings.h"
 #include "lang/language.h"
 #include "ui/page_common.h"
+#include "ui/page_wifi.h"
 #include "ui/ui_keyboard.h"
 #include "ui/ui_style.h"
 
@@ -30,6 +31,29 @@ static char INVALID_PIN_STR[64];
 
 static void page_portal_mask(void) {
     ui_mask_text(page_portal.pin_input, strlen(g_setting.portal.pin));
+}
+
+/* Mirrors the WiFi page's stream note: where to open the portal, or why it isn't running. */
+static void page_portal_update_note(void) {
+    static char buf[512];
+    char usage[128];
+    snprintf(usage, sizeof(usage), "%s.", _lang("PIN protects recording management"));
+
+    if (!g_setting.wifi.enable) {
+        snprintf(buf, sizeof(buf), "%s.\n%s",
+                 _lang("Portal needs WiFi, enable it on the WiFi page"),
+                 usage);
+    } else {
+        char address[WIFI_NETWORK_MAX];
+        page_wifi_get_address(address, sizeof(address));
+        snprintf(buf, sizeof(buf), "%s:\n    1. %s: %s\n    2. %s:\n        http://%s/\n%s",
+                 _lang("Portal"),
+                 _lang("Connect to WiFi network"),
+                 g_setting.wifi.ssid[g_setting.wifi.mode],
+                 _lang("Open in a web browser"),
+                 address, usage);
+    }
+    lv_label_set_text(page_portal.note, buf);
 }
 
 static lv_obj_t *page_portal_create(lv_obj_t *parent, panel_arr_t *arr) {
@@ -74,10 +98,7 @@ static lv_obj_t *page_portal_create(lv_obj_t *parent, panel_arr_t *arr) {
     lv_obj_set_style_pad_top(page_portal.note, UI_PAGE_TEXT_PAD, 0);
     lv_label_set_long_mode(page_portal.note, LV_LABEL_LONG_WRAP);
     lv_obj_set_grid_cell(page_portal.note, LV_GRID_ALIGN_START, 1, 4, LV_GRID_ALIGN_START, ROW_BACK + 1, 2);
-    snprintf(buf, sizeof(buf), "%s.\n%s.",
-             _lang("PIN protects recording management"),
-             _lang("Live view needs no PIN"));
-    lv_label_set_text(page_portal.note, buf);
+    page_portal_update_note();
 
     return page;
 }
@@ -143,7 +164,7 @@ page_pack_t pp_portal = {
     },
     .name = "Portal",
     .create = page_portal_create,
-    .enter = NULL,
+    .enter = page_portal_update_note,
     .exit = page_portal_exit,
     .on_created = NULL,
     .on_update = NULL,
