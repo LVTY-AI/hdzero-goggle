@@ -37,6 +37,7 @@ auth_result_t auth_login(auth_t *a, const char *pin_try, const char *pin, uint32
 uint32_t auth_retry_after_s(const auth_t *a, uint32_t now_ms); /* 0 if not locked; rounds up */
 bool auth_check(auth_t *a, const char *token, uint32_t now_ms); /* refreshes last_ms on success */
 void auth_logout(auth_t *a, const char *token);
+void auth_logout_all(auth_t *a); /* ends every session; keeps rnd, fail count and lockout */
 bool auth_urandom(uint8_t *buf, size_t n); /* reads /dev/urandom */
 
 #ifdef __cplusplus

@@ -4,7 +4,6 @@
 #include <string.h>
 
 #include "auth.h"
-#include "pin.h"
 
 #define CHECK(c) \
     do { \
@@ -139,11 +138,43 @@ static void test_wraparound(void) {
     CHECK(auth_check(&a, tok, 0x00000100u));
 }
 
-static void test_urandom_and_pin(void) {
+static void test_urandom(void) {
     uint8_t b[16], z[16] = {0};
     CHECK(auth_urandom(b, sizeof b));
     CHECK(memcmp(b, z, sizeof b) != 0);
-    CHECK(strcmp(pin_get(), "246810") == 0);
+}
+
+/* An unreadable/invalid stored PIN arrives as "" or NULL: it must never match. */
+static void test_empty_pin_rejects(void) {
+    auth_t a;
+    char tok[AUTH_TOKEN_HEX + 1];
+    fresh(&a);
+    CHECK(auth_login(&a, "", "", 0, tok) == AUTH_BAD_PIN);
+    CHECK(auth_login(&a, "x", NULL, 0, tok) == AUTH_BAD_PIN);
+    CHECK(auth_login(&a, NULL, "", 0, tok) == AUTH_BAD_PIN);
+}
+
+static void test_logout_all(void) {
+    auth_t a;
+    char t1[AUTH_TOKEN_HEX + 1], t2[AUTH_TOKEN_HEX + 1], t3[AUTH_TOKEN_HEX + 1];
+    fresh(&a);
+    CHECK(auth_login(&a, "246810", "246810", 0, t1) == AUTH_OK);
+    CHECK(auth_login(&a, "246810", "246810", 1, t2) == AUTH_OK);
+    auth_logout_all(&a);
+    CHECK(!auth_check(&a, t1, 2));
+    CHECK(!auth_check(&a, t2, 2));
+    CHECK(auth_login(&a, "246810", "246810", 3, t3) == AUTH_OK);
+    CHECK(auth_check(&a, t3, 4));
+}
+
+/* Logging everyone out must not reset a running lockout. */
+static void test_logout_all_keeps_lockout(void) {
+    auth_t a;
+    char tok[AUTH_TOKEN_HEX + 1];
+    fresh(&a);
+    for (int i = 0; i < AUTH_MAX_FAILS; i++) CHECK(auth_login(&a, "0", "246810", 0, tok) == AUTH_BAD_PIN);
+    auth_logout_all(&a);
+    CHECK(auth_login(&a, "246810", "246810", 1, tok) == AUTH_LOCKED);
 }
 
 int main(void) {
@@ -157,7 +188,10 @@ int main(void) {
     test_bad_tokens();
     test_rng_failure();
     test_wraparound();
-    test_urandom_and_pin();
+    test_urandom();
+    test_empty_pin_rejects();
+    test_logout_all();
+    test_logout_all_keeps_lockout();
     printf("PASS test_auth\n");
     return 0;
 }

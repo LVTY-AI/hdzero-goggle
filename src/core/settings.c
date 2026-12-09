@@ -685,6 +685,11 @@ void settings_load(void) {
     ini_gets("wifi", "root_pw", g_setting_defaults.wifi.root_pw, g_setting.wifi.root_pw, sizeof(g_setting.wifi.root_pw), SETTING_INI);
     g_setting.wifi.ssh = settings_get_bool("wifi", "ssh", g_setting_defaults.wifi.ssh);
 
+    // portal: generated on first boot (or if the stored PIN is invalid) and saved
+    if (!portal_pin_load(SETTING_INI, g_setting.portal.pin, portal_pin_urandom)) {
+        LOGE("portal: cannot load or generate PIN");
+    }
+
     //  no dial under video mode
     g_setting.ease.no_dial = fs_file_exists(NO_DIAL_FILE);
 

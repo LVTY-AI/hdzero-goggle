@@ -798,8 +798,10 @@ int main(int argc, char *argv[]) {
     session_init(&g_session);
     const char *rec_dir = getenv("HDZ_REC_DIR");
     const char *now_rec = getenv("HDZ_NOW_RECORDING");
+    const char *setting_ini = getenv("HDZ_SETTING_INI");
+    pin_init(setting_ini ? setting_ini : PIN_DEFAULT_INI);
     api_init(&g_api, auth_urandom, rec_dir ? rec_dir : DEFAULT_REC_DIR, now_rec ? now_rec : DEFAULT_NOW_REC,
-             pin_get());
+             NULL);
 
     int dns = -1;
     if (g_captive) {

@@ -26,6 +26,7 @@
 #include "ui/page_input.h"
 #include "ui/page_osd.h"
 #include "ui/page_playback.h"
+#include "ui/page_portal.h"
 #include "ui/page_power.h"
 #include "ui/page_record.h"
 #include "ui/page_scannow.h"
@@ -50,7 +51,7 @@ static lv_obj_t *root_page;
  * To contain all menu pages.
  */
 
-#define PAGE_PACK_MAX_NUM 20
+#define PAGE_PACK_MAX_NUM 24
 
 static page_pack_t *page_packs[PAGE_PACK_MAX_NUM];
 static size_t page_packs_count = 0;
@@ -327,6 +328,7 @@ void main_menu_init(void) {
     if (g_setting.has_all_features) {
         page_packs[page_packs_count++] = &pp_elrs;
         page_packs[page_packs_count++] = &pp_wifi;
+        page_packs[page_packs_count++] = &pp_portal;
     }
     page_packs[page_packs_count++] = &pp_headtracker;
     page_packs[page_packs_count++] = &pp_playback;

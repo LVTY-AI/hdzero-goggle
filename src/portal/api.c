@@ -370,11 +370,22 @@ void api_init(api_ctx_t *c, auth_rand_fn rnd, const char *rec_dir, const char *n
     c->rec_dir = rec_dir;
     c->now_recording = now_recording;
     c->pin = pin;
+    if (!pin) {
+        pin_get();
+        c->pin_gen = pin_generation();
+    }
 }
 
 static void api_dispatch(api_ctx_t *c, const http_req_t *req, const char *body, size_t body_len,
                          uint32_t now_ms, api_resp_t *out) {
     resp_init(out);
+    if (!c->pin) {
+        pin_get(); /* picks up a PIN changed on the goggle */
+        if (pin_generation() != c->pin_gen) {
+            auth_logout_all(&c->auth);
+            c->pin_gen = pin_generation();
+        }
+    }
     char name[REC_NAME_MAX] = "";
     bool method_ok;
     route_t rt = match(req, name, &method_ok);

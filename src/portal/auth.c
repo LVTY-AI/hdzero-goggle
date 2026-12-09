@@ -30,7 +30,8 @@ auth_result_t auth_login(auth_t *a, const char *pin_try, const char *pin, uint32
         a->fails = 0;
     }
 
-    if (!pin_try || !pin || !ct_equal(pin_try, pin)) {
+    /* an empty stored PIN means "no PIN readable": nothing may log in */
+    if (!pin_try || !pin || !pin[0] || !ct_equal(pin_try, pin)) {
         if (++a->fails >= AUTH_MAX_FAILS) {
             a->locked = true;
             a->locked_until = now_ms + AUTH_LOCKOUT_MS;
@@ -109,4 +110,8 @@ bool auth_urandom(uint8_t *buf, size_t n) {
     size_t got = fread(buf, 1, n, f);
     fclose(f);
     return got == n;
+}
+
+void auth_logout_all(auth_t *a) {
+    memset(a->sessions, 0, sizeof a->sessions);
 }

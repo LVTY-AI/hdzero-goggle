@@ -8,7 +8,10 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <minIni.h>
+
 #include "api.h"
+#include "pin.h"
 
 #define CHECK(c) \
     do { \
@@ -468,6 +471,65 @@ static void test_preview_route(void) {
     printf("PASS test_preview_route\n");
 }
 
+static api_resp_t auth_with(const char *pin, uint32_t now) {
+    char body[128];
+    snprintf(body, sizeof body, "{\"pin\":\"%s\"}", pin);
+    return call("POST", "/api/auth", "X-HDZ: 1\r\n", body, now);
+}
+
+static void token_of(const api_resp_t *r, char tok[AUTH_TOKEN_HEX + 1]) {
+    const char *p = strstr(r->body, "\"token\":\"");
+    CHECK(p);
+    memcpy(tok, p + 9, AUTH_TOKEN_HEX);
+    tok[AUTH_TOKEN_HEX] = 0;
+}
+
+/* Production path (pin override NULL): PIN comes from setting.ini via pin_get(). */
+static void test_pin_change_drops_sessions(void) {
+    fresh();
+    char ini[700], tok[AUTH_TOKEN_HEX + 1], h[512];
+    snprintf(ini, sizeof ini, "%s/setting.ini", g_dir);
+    CHECK(ini_puts("portal", "pin", "Abc123", ini));
+    pin_init(ini);
+    api_init(&g_ctx, det_rnd, g_dir, g_now, NULL);
+
+    api_resp_t r = auth_with("Abc123", 1000);
+    CHECK(r.status == 200);
+    token_of(&r, tok);
+    api_resp_free(&r);
+    snprintf(h, sizeof h, "Cookie: hdz_session=%s\r\n", tok);
+
+    /* unrelated setting saved: session survives */
+    CHECK(ini_puts("wifi", "ssid", "x", ini));
+    r = call("GET", "/api/recordings", h, NULL, 1100);
+    CHECK(r.status == 200);
+    api_resp_free(&r);
+
+    /* PIN changed: old session ends, old PIN fails, new PIN works */
+    CHECK(ini_puts("portal", "pin", "Xyz789", ini));
+    r = call("GET", "/api/recordings", h, NULL, 1200);
+    CHECK(r.status == 401);
+    api_resp_free(&r);
+    r = auth_with("Abc123", 1300);
+    CHECK(r.status == 401);
+    api_resp_free(&r);
+    r = auth_with("Xyz789", 1400);
+    CHECK(r.status == 200);
+    api_resp_free(&r);
+
+    /* PIN removed: nothing logs in, not even an empty PIN */
+    CHECK(ini_puts("portal", "pin", "", ini));
+    r = auth_with("", 1500);
+    CHECK(r.status == 401);
+    api_resp_free(&r);
+    r = auth_with("Xyz789", 1600);
+    CHECK(r.status == 401);
+    api_resp_free(&r);
+
+    cleanup();
+    printf("PASS test_pin_change_drops_sessions\n");
+}
+
 int main(void) {
     test_auth_flow();
     test_lockout_429();
@@ -485,6 +547,7 @@ int main(void) {
     test_unknown_and_method();
     test_too_large();
     test_resp_free_closes_fd();
+    test_pin_change_drops_sessions();
     printf("PASS test_api\n");
     return 0;
 }

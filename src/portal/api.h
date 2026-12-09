@@ -18,7 +18,8 @@ typedef struct {
     auth_t auth;
     const char *rec_dir;
     const char *now_recording;
-    const char *pin; /* NULL = pin_get() */
+    const char *pin; /* NULL = pin_get(), sessions end when the PIN changes */
+    uint32_t pin_gen; /* pin_generation() the sessions were made under */
 } api_ctx_t;
 
 typedef struct {

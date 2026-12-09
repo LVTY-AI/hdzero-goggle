@@ -7,6 +7,8 @@ extern "C" {
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "core/portal_pin.h"
+
 typedef struct {
     uint8_t top_speed;
     bool auto_mode;
@@ -298,6 +300,10 @@ typedef struct {
     uint8_t no_dial; // 1=disable turning channels under video mode
 } ease_use_t;
 
+typedef struct {
+    char pin[PORTAL_PIN_MAX + 1]; /* "" = none (load failed): portal refuses logins */
+} setting_portal_t;
+
 typedef enum {
     SETTING_SOURCES_ANALOG_MODULE_INTERNAL = 0,
     SETTING_SOURCES_ANALOG_MODULE_EXTERNAL = 1
@@ -369,6 +375,7 @@ typedef struct {
     setting_head_tracker_t ht;
     setting_elrs_t elrs;
     wifi_t wifi;
+    setting_portal_t portal;
     setting_osd_t osd;
     setting_clock_t clock;
     setting_inputs_t inputs;

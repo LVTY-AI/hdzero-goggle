@@ -201,7 +201,9 @@ int main(int argc, char *argv[]) {
     const char *rec_dir = getenv("HDZ_REC_DIR") ? getenv("HDZ_REC_DIR") : "/mnt/extsd/DCIM/100HDZRO";
     const char *now_rec = getenv("HDZ_NOW_RECORDING") ? getenv("HDZ_NOW_RECORDING") : "/tmp/now_recording";
     static api_ctx_t api;
-    api_init(&api, auth_urandom, rec_dir, now_rec, pin_get());
+    const char *setting_ini = getenv("HDZ_SETTING_INI");
+    pin_init(setting_ini ? setting_ini : PIN_DEFAULT_INI);
+    api_init(&api, auth_urandom, rec_dir, now_rec, NULL);
 
     int lfd = socket(AF_INET, SOCK_STREAM, 0);
     int one = 1;

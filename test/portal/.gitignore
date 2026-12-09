@@ -9,3 +9,4 @@ test_auth
 test_recordings
 test_api
 dev_server
+test_pin

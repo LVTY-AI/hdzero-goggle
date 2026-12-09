@@ -1,13 +1,15 @@
 CC ?= cc
 CFLAGS ?= -std=gnu11 -Wall -Wextra -Wno-unused-parameter
-CPPFLAGS += -I../../src/portal -I.
+CPPFLAGS += -I../../src/portal -I. -I../../lib/minIni/src
+
+MININI = ../../lib/minIni/src/minIni.c
 
 # Add new test binaries here (each needs a test_<name>.c and a rule below).
-TESTS = test_h264 test_fmp4 test_dns test_http test_fanout test_session test_auth test_recordings test_api
+TESTS = test_h264 test_fmp4 test_dns test_http test_fanout test_session test_auth test_pin test_recordings test_api
 
 .PHONY: all run clean
 
-API_SRCS = ../../src/portal/http.c ../../src/portal/auth.c ../../src/portal/pin.c ../../src/portal/recordings.c ../../src/portal/api.c
+API_SRCS = ../../src/portal/http.c ../../src/portal/auth.c ../../src/portal/pin.c ../../src/portal/recordings.c ../../src/portal/api.c $(MININI)
 
 all: $(TESTS)
 
@@ -29,14 +31,17 @@ test_fanout: test_fanout.c ../../src/portal/fanout.c ../../src/portal/fanout.h
 test_session: test_session.c ../../src/portal/session.c ../../src/portal/session.h
 	$(CC) $(CFLAGS) $(CPPFLAGS) test_session.c ../../src/portal/session.c -o $@
 
-test_auth: test_auth.c ../../src/portal/auth.c ../../src/portal/auth.h ../../src/portal/pin.c ../../src/portal/pin.h
-	$(CC) $(CFLAGS) $(CPPFLAGS) test_auth.c ../../src/portal/auth.c ../../src/portal/pin.c -o $@
+test_auth: test_auth.c ../../src/portal/auth.c ../../src/portal/auth.h
+	$(CC) $(CFLAGS) $(CPPFLAGS) test_auth.c ../../src/portal/auth.c -o $@
+
+test_pin: test_pin.c ../../src/portal/pin.c ../../src/portal/pin.h
+	$(CC) $(CFLAGS) $(CPPFLAGS) test_pin.c ../../src/portal/pin.c $(MININI) -o $@
 
 test_recordings: test_recordings.c ../../src/portal/recordings.c ../../src/portal/recordings.h
 	$(CC) $(CFLAGS) $(CPPFLAGS) test_recordings.c ../../src/portal/recordings.c -o $@
 
-test_api: test_api.c ../../src/portal/api.c ../../src/portal/api.h ../../src/portal/http.c ../../src/portal/auth.c ../../src/portal/pin.c ../../src/portal/recordings.c
-	$(CC) $(CFLAGS) $(CPPFLAGS) test_api.c ../../src/portal/http.c ../../src/portal/auth.c ../../src/portal/pin.c ../../src/portal/recordings.c ../../src/portal/api.c -o $@
+test_api: test_api.c ../../src/portal/api.c ../../src/portal/api.h ../../src/portal/http.c ../../src/portal/auth.c ../../src/portal/pin.c ../../src/portal/pin.h ../../src/portal/recordings.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) test_api.c ../../src/portal/http.c ../../src/portal/auth.c ../../src/portal/pin.c ../../src/portal/recordings.c ../../src/portal/api.c $(MININI) -o $@
 
 # Dev aid, not a test: host server for the gallery page and /api (see dev_server.c).
 dev_server: dev_server.c $(API_SRCS) ../../src/portal/api.h ../../src/portal/http.h

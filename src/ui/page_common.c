@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "../conf/ui.h"
 
@@ -578,4 +579,15 @@ void btn_group_enable(btn_group_t *btn_group, bool enable) {
         lv_obj_add_state(btn_group->label, STATE_DISABLED);
         lv_obj_add_flag(btn_group->btn_a[sel].arrow, LV_OBJ_FLAG_HIDDEN);
     }
+}
+
+void ui_mask_text(lv_obj_t *label, int len) {
+    char buffer[128];
+    if (len < 0)
+        len = 0;
+    if (len > (int)sizeof(buffer) - 1)
+        len = sizeof(buffer) - 1;
+    memset(buffer, '*', len);
+    buffer[len] = 0;
+    lv_label_set_text(label, buffer);
 }
