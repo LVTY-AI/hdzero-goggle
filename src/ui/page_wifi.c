@@ -356,6 +356,17 @@ static const char *page_wifi_get_real_address() {
 }
 
 /**
+ * Address the goggle serves on: the live wlan0 address, else the configured one.
+ * "x.x.x.x" while a DHCP client has no lease yet.
+ */
+void page_wifi_get_address(char *buffer, int size) {
+    const char *address = page_wifi_get_real_address();
+    if (!address)
+        address = (g_setting.wifi.mode == WIFI_MODE_STA && g_setting.wifi.dhcp) ? "x.x.x.x" : g_setting.wifi.ip_addr;
+    snprintf(buffer, size, "%s", address);
+}
+
+/**
  * Updates the all notes on every page.
  */
 static void page_wifi_update_page_1_notes() {
