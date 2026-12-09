@@ -343,6 +343,18 @@ static int conn_api(Conn *c) {
     return n;
 }
 
+// Embedded bytes for each http_assets entry, in the same order.
+static const struct {
+    const unsigned char *data;
+    const unsigned int *len;
+} g_asset_bytes[] = {
+    {portal_gallery_css, &portal_gallery_css_len}, // /recordings.css
+    {portal_nav_css, &portal_nav_css_len},         // /nav.css
+    {portal_nav_js, &portal_nav_js_len},           // /nav.js
+};
+static_assert(sizeof g_asset_bytes / sizeof g_asset_bytes[0] == HTTP_ASSET_COUNT,
+              "one entry per http_assets row");
+
 // Returns false if the connection was closed.
 static bool conn_route(Conn *c) {
     http_route_t r = http_route(c->req, c->req_len);
@@ -367,13 +379,19 @@ static bool conn_route(Conn *c) {
         c->body_len = portal_gallery_html_len;
         c->state = CONN_SENDING;
         break;
-    case HTTP_GALLERY_CSS:
-        n = http_write_head(c->head, sizeof(c->head), 200, "text/css; charset=utf-8",
-                            (long long)portal_gallery_css_len, "");
-        c->body = portal_gallery_css;
-        c->body_len = portal_gallery_css_len;
+    case HTTP_STATIC: {
+        int a = http_asset_index(c->req, c->req_len);
+        if (a < 0) { // unreachable: http_route said STATIC
+            conn_close(c);
+            return false;
+        }
+        n = http_write_head(c->head, sizeof(c->head), 200, http_assets[a].content_type,
+                            (long long)*g_asset_bytes[a].len, "");
+        c->body = g_asset_bytes[a].data;
+        c->body_len = *g_asset_bytes[a].len;
         c->state = CONN_SENDING;
         break;
+    }
     case HTTP_API:
         n = conn_api(c);
         if (n == -2) {

@@ -6,17 +6,30 @@
 #define HTTP_MAX_HEADER 4096
 
 typedef enum { HTTP_INCOMPLETE, HTTP_PAGE, HTTP_LIVE, HTTP_REDIRECT, HTTP_BAD,
-               HTTP_GALLERY, HTTP_API, HTTP_GALLERY_CSS } http_route_t;
+               HTTP_GALLERY, HTTP_API, HTTP_STATIC } http_route_t;
 
 // Routes a request from the first len bytes of buf. Only the request line is
 // examined. HTTP_INCOMPLETE = header not terminated yet (read more);
 // HTTP_BAD = not HTTP or header larger than HTTP_MAX_HEADER (drop the
-// connection). GET /recordings (or /recordings/) -> GALLERY, GET /recordings.css -> GALLERY_CSS,
+// connection). GET /recordings (or /recordings/) -> GALLERY, GET of a path in http_assets -> STATIC,
 // any method on /api or /api/... -> API,
 // GET / -> PAGE, GET /live -> LIVE, anything else -> REDIRECT (the caller
 // answers 404 instead when the captive portal is off, i.e. client mode).
 // Never reads past len; tolerates arbitrary binary input.
 http_route_t http_route(const char *buf, size_t len);
+
+// Static files served as-is (embedded at build time; main.cpp maps each entry to its bytes).
+typedef struct {
+    const char *path;
+    const char *content_type;
+} http_asset_t;
+#define HTTP_ASSET_COUNT 3 // main.cpp holds the bytes for each row, sized by this too
+extern const http_asset_t http_assets[];
+extern const size_t http_asset_count;
+
+// Index into http_assets for a complete GET request whose path (cut at '?') matches an
+// entry exactly; -1 otherwise. Never reads past len.
+int http_asset_index(const char *buf, size_t len);
 
 // One-line log summary of a request: "METHOD path" from the request line, path
 // cut at '?' or the first space, at most 96 path chars, bytes <0x20 or >=0x7f

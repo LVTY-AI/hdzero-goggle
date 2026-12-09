@@ -18,37 +18,88 @@ static int has_terminator(const char *buf, size_t len) {
 
 static int is_upper(char c) { return c >= 'A' && c <= 'Z'; }
 
-http_route_t http_route(const char *buf, size_t len) {
+// Parses the request line: method [A-Z]+, one space, path from '/' to '?', space or a
+// control char. Returns 1 with the method length and path span, or 0 with *err set
+// to HTTP_INCOMPLETE or HTTP_BAD.
+static int request_line(const char *buf, size_t len, size_t *mlen_out, size_t *ps_out,
+                        size_t *plen_out, http_route_t *err) {
     int complete = has_terminator(buf, len);
-    if (!complete && len > HTTP_MAX_HEADER)
-        return HTTP_BAD;
+    if (!complete && len > HTTP_MAX_HEADER) {
+        *err = HTTP_BAD;
+        return 0;
+    }
 
     // Method token: [A-Z]+ followed by a space.
     size_t i = 0;
     while (i < len && i < MAX_METHOD && is_upper(buf[i]))
         i++;
-    if (i == 0)
-        return len == 0 ? HTTP_INCOMPLETE : HTTP_BAD;
-    if (i == len)
-        return complete ? HTTP_BAD : HTTP_INCOMPLETE;
-    if (buf[i] != ' ')
-        return HTTP_BAD;
+    if (i == 0) {
+        *err = len == 0 ? HTTP_INCOMPLETE : HTTP_BAD;
+        return 0;
+    }
+    if (i == len) {
+        *err = complete ? HTTP_BAD : HTTP_INCOMPLETE;
+        return 0;
+    }
+    if (buf[i] != ' ') {
+        *err = HTTP_BAD;
+        return 0;
+    }
     size_t mlen = i;
     i++; // space
 
-    if (i == len)
-        return complete ? HTTP_BAD : HTTP_INCOMPLETE;
-    if (buf[i] != '/')
-        return HTTP_BAD;
+    if (i == len) {
+        *err = complete ? HTTP_BAD : HTTP_INCOMPLETE;
+        return 0;
+    }
+    if (buf[i] != '/') {
+        *err = HTTP_BAD;
+        return 0;
+    }
 
     // Path runs to '?', space, or any control char / end of data.
     size_t ps = i;
     while (i < len && buf[i] != '?' && buf[i] != ' ' && (unsigned char)buf[i] > 0x20)
         i++;
-    if (!complete)
-        return HTTP_INCOMPLETE;
+    if (!complete) {
+        *err = HTTP_INCOMPLETE;
+        return 0;
+    }
     size_t plen = i - ps;
+    *mlen_out = mlen;
+    *ps_out = ps;
+    *plen_out = plen;
+    return 1;
+}
 
+const http_asset_t http_assets[] = {
+    {"/recordings.css", "text/css; charset=utf-8"},
+    {"/nav.css", "text/css; charset=utf-8"},
+    {"/nav.js", "text/javascript; charset=utf-8"},
+};
+const size_t http_asset_count = sizeof http_assets / sizeof http_assets[0];
+_Static_assert(sizeof http_assets / sizeof http_assets[0] == HTTP_ASSET_COUNT,
+               "HTTP_ASSET_COUNT must match the table (and main.cpp g_asset_bytes)");
+
+int http_asset_index(const char *buf, size_t len) {
+    size_t mlen, ps, plen;
+    http_route_t err;
+    if (!request_line(buf, len, &mlen, &ps, &plen, &err))
+        return -1;
+    if (mlen != 3 || memcmp(buf, "GET", 3) != 0)
+        return -1;
+    for (size_t k = 0; k < http_asset_count; k++) {
+        if (strlen(http_assets[k].path) == plen && memcmp(buf + ps, http_assets[k].path, plen) == 0)
+            return (int)k;
+    }
+    return -1;
+}
+
+http_route_t http_route(const char *buf, size_t len) {
+    size_t mlen, ps, plen;
+    http_route_t err;
+    if (!request_line(buf, len, &mlen, &ps, &plen, &err))
+        return err;
     if (plen == 4 && memcmp(buf + ps, "/api", 4) == 0)
         return HTTP_API;
     if (plen > 4 && memcmp(buf + ps, "/api/", 5) == 0)
@@ -58,8 +109,8 @@ http_route_t http_route(const char *buf, size_t len) {
     if ((plen == 11 && memcmp(buf + ps, "/recordings", 11) == 0) ||
         (plen == 12 && memcmp(buf + ps, "/recordings/", 12) == 0))
         return HTTP_GALLERY;
-    if (plen == 15 && memcmp(buf + ps, "/recordings.css", 15) == 0)
-        return HTTP_GALLERY_CSS;
+    if (http_asset_index(buf, len) >= 0)
+        return HTTP_STATIC;
     if (plen == 1)
         return HTTP_PAGE;
     if (plen == 5 && memcmp(buf + ps, "/live", 5) == 0)

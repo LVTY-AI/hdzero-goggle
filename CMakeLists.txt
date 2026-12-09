@@ -316,12 +316,36 @@ if(NOT EMULATOR_BUILD)
 		        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake
 		COMMENT "Embedding portal recordings gallery stylesheet"
 	)
+	add_custom_command(
+		OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/portal_nav_css.c
+		COMMAND ${CMAKE_COMMAND}
+			-DIN=${CMAKE_CURRENT_SOURCE_DIR}/src/portal/www/nav.css
+			-DOUT=${CMAKE_CURRENT_BINARY_DIR}/portal_nav_css.c
+			-DNAME=portal_nav_css
+			-P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake
+		DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/portal/www/nav.css
+		        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake
+		COMMENT "Embedding portal tab bar stylesheet"
+	)
+	add_custom_command(
+		OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/portal_nav_js.c
+		COMMAND ${CMAKE_COMMAND}
+			-DIN=${CMAKE_CURRENT_SOURCE_DIR}/src/portal/www/nav.js
+			-DOUT=${CMAKE_CURRENT_BINARY_DIR}/portal_nav_js.c
+			-DNAME=portal_nav_js
+			-P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake
+		DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/portal/www/nav.js
+		        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake
+		COMMENT "Embedding portal tab bar script"
+	)
 	file(GLOB SRC_FILES_PORTAL "src/portal/*.c" "src/portal/*.cpp")
 	add_executable(portal
 		${SRC_FILES_PORTAL}
 		${CMAKE_CURRENT_BINARY_DIR}/portal_page.c
 		${CMAKE_CURRENT_BINARY_DIR}/portal_gallery.c
 		${CMAKE_CURRENT_BINARY_DIR}/portal_gallery_css.c
+		${CMAKE_CURRENT_BINARY_DIR}/portal_nav_css.c
+		${CMAKE_CURRENT_BINARY_DIR}/portal_nav_js.c
 	)
 	target_include_directories(portal PRIVATE
 		src/portal

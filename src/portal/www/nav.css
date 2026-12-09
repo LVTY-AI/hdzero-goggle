@@ -1,0 +1,48 @@
+/* Bottom tab bar shared by all portal pages (built by nav.js). */
+
+:root {
+  --tabs-h: 56px;
+}
+
+#tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  height: var(--tabs-h);
+  box-sizing: border-box;
+  background: #48233C;
+  font: 12px/1.2 -apple-system, system-ui, sans-serif;
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+#tabs.tabs-hidden {
+  opacity: 0;
+  transform: translateY(100%);
+  pointer-events: none;
+}
+
+#tabs a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  color: #bbb;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#tabs a[aria-current="page"] {
+  color: #fff;
+  box-shadow: inset 0 3px 0 #36558F;
+  background: rgb(54 85 143 / 0.35);
+}
+
+.tab-icon svg {
+  display: block;
+}

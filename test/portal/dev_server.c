@@ -1,6 +1,6 @@
-// Dev aid: host-side server for the recordings gallery. Blocking, one
-// connection at a time. Serves GET /recordings and /recordings.css from
-// src/portal/www/recordings.html / recordings.css
+// Dev aid: host-side server for the portal pages. Blocking, one
+// connection at a time. Serves GET / (index.html, no live feed), /recordings
+// (recordings.html) and every http_assets file from src/portal/www
 // (read per request, so page edits need no rebuild) and /api/* through
 // api_handle; everything else 404. Env: HDZ_REC_DIR, HDZ_NOW_RECORDING.
 //   make dev_server && HDZ_REC_DIR=/tmp/rec ./dev_server -p 8080
@@ -20,12 +20,10 @@
 #include "http.h"
 #include "pin.h"
 
-#define PAGE_PATH "../../src/portal/www/recordings.html"
-#define CSS_PATH  "../../src/portal/www/recordings.css"
+#define WWW_DIR "../../src/portal/www"
 #define REQ_CAP   (HTTP_MAX_HEADER + API_MAX_BODY + 1)
 
-static char g_page_path[4096 + 64];
-static char g_css_path[4096 + 64];
+static char g_www[4096 + 64];
 
 static uint32_t now_ms(void) {
     struct timespec ts;
@@ -86,6 +84,13 @@ static void serve_file(int fd, const char *path, const char *content_type) {
     fclose(f);
     send_simple(fd, 200, content_type, buf, len);
     free(buf);
+}
+
+// Serves <www>/<name>; name starts with '/'.
+static void serve_www(int fd, const char *name, const char *content_type) {
+    char path[sizeof g_www + 64];
+    snprintf(path, sizeof path, "%s%s", g_www, name);
+    serve_file(fd, path, content_type);
 }
 
 static void serve_api(int fd, api_ctx_t *api, const http_req_t *req, const char *body, size_t body_len) {
@@ -164,9 +169,13 @@ static void handle(int fd, api_ctx_t *api) {
             return;
     }
     if (route == HTTP_GALLERY)
-        serve_file(fd, g_page_path, "text/html; charset=utf-8");
-    else if (route == HTTP_GALLERY_CSS)
-        serve_file(fd, g_css_path, "text/css; charset=utf-8");
+        serve_www(fd, "/recordings.html", "text/html; charset=utf-8");
+    else if (route == HTTP_PAGE)
+        serve_www(fd, "/index.html", "text/html; charset=utf-8");
+    else if (route == HTTP_STATIC) {
+        int a = http_asset_index(req_buf, len);
+        serve_www(fd, http_assets[a].path, http_assets[a].content_type);
+    }
     else
         send_error(fd, 404, "not_found");
 }
@@ -191,11 +200,9 @@ int main(int argc, char *argv[]) {
         char *slash = strrchr(self, '/');
         if (slash)
             *slash = 0;
-        snprintf(g_page_path, sizeof g_page_path, "%s/%s", self, PAGE_PATH);
-        snprintf(g_css_path, sizeof g_css_path, "%s/%s", self, CSS_PATH);
+        snprintf(g_www, sizeof g_www, "%s/%s", self, WWW_DIR);
     } else {
-        snprintf(g_page_path, sizeof g_page_path, "%s", PAGE_PATH);
-        snprintf(g_css_path, sizeof g_css_path, "%s", CSS_PATH);
+        snprintf(g_www, sizeof g_www, "%s", WWW_DIR);
     }
 
     const char *rec_dir = getenv("HDZ_REC_DIR") ? getenv("HDZ_REC_DIR") : "/mnt/extsd/DCIM/100HDZRO";

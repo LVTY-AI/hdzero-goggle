@@ -100,8 +100,8 @@ int main(void) {
     CHECK(http_route(R("GET /recordings?x HTTP/1.1\r\n\r\n")) == HTTP_GALLERY);
     CHECK(http_route(R("HEAD /recordings HTTP/1.1\r\n\r\n")) == HTTP_REDIRECT);
     CHECK(http_route(R("GET /recordingsx HTTP/1.1\r\n\r\n")) == HTTP_REDIRECT);
-    CHECK(http_route(R("GET /recordings.css HTTP/1.1\r\n\r\n")) == HTTP_GALLERY_CSS);
-    CHECK(http_route(R("GET /recordings.css?v=2 HTTP/1.1\r\n\r\n")) == HTTP_GALLERY_CSS);
+    CHECK(http_route(R("GET /recordings.css HTTP/1.1\r\n\r\n")) == HTTP_STATIC);
+    CHECK(http_route(R("GET /recordings.css?v=2 HTTP/1.1\r\n\r\n")) == HTTP_STATIC);
     CHECK(http_route(R("HEAD /recordings.css HTTP/1.1\r\n\r\n")) == HTTP_REDIRECT);
     CHECK(http_route(R("GET /recordings.cssx HTTP/1.1\r\n\r\n")) == HTTP_REDIRECT);
     CHECK(http_route(R("DELETE /api/recordings/a.mp4 HTTP/1.1\r\n\r\n")) == HTTP_API);
@@ -111,6 +111,28 @@ int main(void) {
     CHECK(http_route(R("GET /recordings/?x=1 HTTP/1.1\r\n\r\n")) == HTTP_GALLERY);
     CHECK(http_route(R("GET /recordings/x HTTP/1.1\r\n\r\n")) == HTTP_REDIRECT);
     CHECK(http_route(R("GET /recordings// HTTP/1.1\r\n\r\n")) == HTTP_REDIRECT);
+
+    // Static asset table (nav bar files, gallery stylesheet).
+    CHECK(http_route(R("GET /nav.css HTTP/1.1\r\n\r\n")) == HTTP_STATIC);
+    CHECK(http_route(R("GET /nav.js?v=2 HTTP/1.1\r\n\r\n")) == HTTP_STATIC);
+    CHECK(http_asset_index(R("GET /nav.js HTTP/1.1\r\n\r\n")) >= 0);
+    CHECK(!strcmp(http_assets[http_asset_index(R("GET /nav.js HTTP/1.1\r\n\r\n"))].path, "/nav.js"));
+    CHECK(!strcmp(http_assets[http_asset_index(R("GET /nav.js HTTP/1.1\r\n\r\n"))].content_type,
+                  "text/javascript; charset=utf-8"));
+    CHECK(!strcmp(http_assets[http_asset_index(R("GET /nav.css HTTP/1.1\r\n\r\n"))].content_type,
+                  "text/css; charset=utf-8"));
+    CHECK(!strcmp(http_assets[http_asset_index(R("GET /recordings.css HTTP/1.1\r\n\r\n"))].path,
+                  "/recordings.css"));
+    CHECK(http_asset_count == HTTP_ASSET_COUNT);
+    for (size_t k = 0; k < http_asset_count; k++)
+        CHECK(http_assets[k].path && http_assets[k].path[0] == '/' && http_assets[k].content_type);
+    CHECK(http_route(R("GET /nav.jsx HTTP/1.1\r\n\r\n")) == HTTP_REDIRECT);
+    CHECK(http_route(R("GET /nav.js/ HTTP/1.1\r\n\r\n")) == HTTP_REDIRECT);
+    CHECK(http_route(R("GET /nav HTTP/1.1\r\n\r\n")) == HTTP_REDIRECT);
+    CHECK(http_route(R("POST /nav.css HTTP/1.1\r\n\r\n")) == HTTP_REDIRECT);
+    CHECK(http_asset_index(R("POST /nav.css HTTP/1.1\r\n\r\n")) == -1);
+    CHECK(http_asset_index(R("GET /nav.c")) == -1);
+    CHECK(http_asset_index(R("GET / HTTP/1.1\r\n\r\n")) == -1);
 
     // Request-line summary for the 404 log: "METHOD path", query cut, <=96 path chars.
     char sum[256];
