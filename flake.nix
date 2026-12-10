@@ -42,9 +42,10 @@
       toolchain = pkgs.callPackage ./nix/toolchain.nix {};
     };
 
-    # `nix flake check` builds every target
+    # `nix flake check` builds every target and runs the host unit tests
     checks.${system} = {
       inherit (self.packages.${system}) goggle-app goggle2-app boxpro-app;
+      unit-tests = pkgs.callPackage ./nix/tests.nix { inherit hdzero-goggle-src; };
     };
 
     # a dev environment which can be entered via `nix develop .`
