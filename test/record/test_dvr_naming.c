@@ -18,6 +18,7 @@ int test_has_valid_date(const struct rtc_date *rd);
 #define rtc_has_valid_date test_has_valid_date
 #define DVR_RECORDER_GRACE_S 1
 #if defined(__linux__) // The worker insists on a tmpfs /tmp for its private config.
+#include <sys/vfs.h> // Declare statfs before the macro can rewrite its prototype.
 #define statfs(path, fs) ((fs)->f_type = 0x01021994, 0)
 #endif
 #include "../../src/core/dvr.c"
